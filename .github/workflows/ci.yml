@@ -28,6 +28,12 @@ jobs:
         run: |
           ruff check .
           ruff format --check .
+          
+      - name: Debug
+        run: |
+          pwd
+          ls -R tests
+          pytest --collect-only
 
       - name: Tests (fast only)
         run: pytest -m "not slow" --cov=geomag_model --cov-report=term-missing
