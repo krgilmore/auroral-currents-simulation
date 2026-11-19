@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: auroral-currents-simulation
+Version: 0.1.0
+Summary: Model of ground magnetic perturbations from ionospheric currents in the aurora and the polar cap
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: numpy
+Requires-Dist: scipy
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: pytest-cov; extra == "dev"
+Requires-Dist: ruff; extra == "dev"
+Requires-Dist: pre-commit; extra == "dev"
+
+# auroral-currents-simulation
+Set of routines to simulate the expected magnetic signature produced by the auroral and polar cap currents

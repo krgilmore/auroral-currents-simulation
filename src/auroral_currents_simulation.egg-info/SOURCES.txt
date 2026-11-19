@@ -1,0 +1,8 @@
+README.md
+pyproject.toml
+src/auroral_currents_simulation.egg-info/PKG-INFO
+src/auroral_currents_simulation.egg-info/SOURCES.txt
+src/auroral_currents_simulation.egg-info/dependency_links.txt
+src/auroral_currents_simulation.egg-info/requires.txt
+src/auroral_currents_simulation.egg-info/top_level.txt
+src/geomag_model/__init__.py

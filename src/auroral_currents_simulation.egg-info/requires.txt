@@ -1,0 +1,8 @@
+numpy
+scipy
+
+[dev]
+pytest
+pytest-cov
+ruff
+pre-commit
