@@ -12,7 +12,8 @@ def test_biot_savart():
     j_x = np.array([1.0, 0.0, 0.0])
     j_y = np.array([0.0, 1.0, 0.0])
     j_z = np.array([0.0, 0.0, 1.0])
-    r = np.array([0.0, 1.0, 0.0])
+
+    r = np.array([1.0, 1.0, 1.0])
     r0 = 1.0
     phi0 = np.pi / 2
 
@@ -24,7 +25,6 @@ def test_biot_savart():
     B_x = biot_savart(j_x, r, r0, phi0)
     expected_B_x = BS_FACTOR * np.cross(j_x, r) / np.linalg.norm(r) ** 3
     np.testing.assert_allclose(B_x, expected_B_x, atol=1e-12)
-    B = biot_savart(j, r, r0, phi0)
 
     # Test with current density in y-direction
     B_y = biot_savart(j_y, r, r0, phi0)
