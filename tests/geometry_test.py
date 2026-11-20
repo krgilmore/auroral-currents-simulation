@@ -18,7 +18,6 @@ import pytest
     ],
 )
 
-
 @pytest.mark.parametrize(
     ("vectors_cyl2cart", "expected_cyl2cart"),
     [

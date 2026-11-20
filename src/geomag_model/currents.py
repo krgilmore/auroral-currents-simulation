@@ -26,7 +26,7 @@ def j_hall(phi_mlt, j0, location, midpoint, duration):
     Returns
     -------
     j_h : array_like
-        Hall current density.
+        Hall current density. In the simplified model, this current flows in the x-direction i.e. E-W, following the station's motion.
     """
     j_h = np.zeros_like(phi_mlt)
     match location:
@@ -35,7 +35,7 @@ def j_hall(phi_mlt, j0, location, midpoint, duration):
 
         case "auroral":
             j_h[midpoint-int(0.5*duration):midpoint] = j0
-            j_h[midpoint:midpoint+int(0.5*duration)] = -j0
+            j_h[midpoint+1:midpoint+int(0.5*duration)] = -j0
 
     return j_h
 
@@ -61,7 +61,7 @@ def j_pedersen(phi_mlt, j0, location, midpoint, duration):
     Returns
     -------
     j_p : array_like
-        Pedersen current density.
+        Pedersen current density. In the simplified version, this current flows in the y-direction i.e. N-S.
     """
     j_p = np.zeros_like(phi_mlt)
     match location:
@@ -70,7 +70,7 @@ def j_pedersen(phi_mlt, j0, location, midpoint, duration):
 
         case "auroral":
             j_p[midpoint-int(0.5*duration):midpoint] = j0
-            j_p[midpoint:midpoint+int(0.5*duration)] = -j0
+            j_p[midpoint+1:midpoint+int(0.5*duration)] = -j0
 
     return j_p
 
@@ -97,13 +97,13 @@ def j_birkeland(phi_mlt, j0, location, midpoint, duration):
     Returns
     -------
     j_b : array_like
-        Birkeland current density.
+        Birkeland current density. This current flows in the z-direction.
     """
     j_b = np.zeros_like(phi_mlt)
     match location:
         case "polar":
             j_b[midpoint-int(0.5*duration):midpoint] = -j0
-            j_b[midpoint:midpoint+int(0.5*duration)] = j0
+            j_b[midpoint+1:midpoint+int(0.5*duration)] = j0
 
         case "equatorial":
             j_b[midpoint-int(0.5*duration):midpoint] = j0
