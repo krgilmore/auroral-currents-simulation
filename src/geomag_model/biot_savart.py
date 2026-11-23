@@ -3,9 +3,9 @@ import numpy as np
 import scipy as sp
 
 # PARAMETER DEFINITIONS #
-BS_FACTOR = 1e-7  # (T*m/A) Biot-Savart constant (mu0/4pi)
+BS_FACTOR = sp.constants.mu_0 / (4 * np.pi)  # Biot-Savart constant (mu0/4pi)
 # FUNCTIONS #
-def biot_savart(j, r, r0, phi0, vec_dim=0):
+def biot_savart(j, r, vec_dim=0):  #r0, phi0, <-- currently not using these
     """
     Computes the magnetic field at a point in space due to a current density using the Biot-Savart law.
 
@@ -26,6 +26,6 @@ def biot_savart(j, r, r0, phi0, vec_dim=0):
     B : ndarray
         The magnetic field vector in Cartesian coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
     """
-
-    B = BS_FACTOR * np.cross(j, r, axis=vec_dim) / np.linalg.norm(r) ** 3
+    dist = np.linalg.norm(r, axis=vec_dim, keepdims=True)
+    B = BS_FACTOR * np.cross(j, r, axis=vec_dim) / dist ** 3
     return B
