@@ -33,8 +33,8 @@ def cart2cyl(vec_cart, r0, phi0, vec_dim=0):
     vec_cyl : ndarray   
         The vector in cylindrical coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
     """
-    rot_matrix = np.array([[np.cos(phi0), -np.sin(phi0), 0],
-                            [np.sin(phi0), np.cos(phi0), 0],
+    rot_matrix = np.array([[np.cos(phi0), np.sin(phi0), 0],
+                            [-np.sin(phi0), np.cos(phi0), 0],
                             [0, 0, 1]])
     match vec_dim:
         case 0:
@@ -64,8 +64,8 @@ def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
     vec_cart : ndarray
         The vector in Cartesian coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
     """
-    rot_matrix = np.array([[np.cos(phi0), np.sin(phi0), 0],
-                            [-np.sin(phi0), np.cos(phi0), 0],
+    rot_matrix = np.array([[np.cos(phi0), -np.sin(phi0), 0],
+                            [np.sin(phi0), np.cos(phi0), 0],
                             [0, 0, 1]])
     match vec_dim:
         case 0:

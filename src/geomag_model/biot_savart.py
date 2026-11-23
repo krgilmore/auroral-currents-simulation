@@ -27,5 +27,5 @@ def biot_savart(j, r, r0, phi0, vec_dim=0):
         The magnetic field vector in Cartesian coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
     """
 
-    B = BS_FACTOR * np.cross(j, r) / np.linalg.norm(r) ** 3
+    B = BS_FACTOR * np.cross(j, r, axis=vec_dim) / np.linalg.norm(r) ** 3
     return B
