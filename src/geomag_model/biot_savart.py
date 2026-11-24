@@ -16,7 +16,7 @@ def biot_savart(j, r, vec_dim=0):  # r0, phi0, <-- currently not using these
     ----------
     j : array_like
         The current density vector in Cartesian coordinates.
-          Either a 1D array of shape (3,) or a 2D array of shape (3, N) 
+          Either a 1D array of shape (3,) or a 2D array of shape (3, N)
           or (N, 3) where N is the number of vectors.
     r : array_like
         The position vector in Cartesian coordinates,

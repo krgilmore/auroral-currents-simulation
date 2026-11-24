@@ -25,7 +25,7 @@ def cart2cyl(vec_cart, r0, phi0, vec_dim=0):
             or a 2D array of shape (3, N) or (N, 3)
             where N is the number of vectors.
     r0 : float
-        The radial distance from the origin to 
+        The radial distance from the origin to
         the point of interest in cylindrical coordinates.
     phi0 : float
         The azimuthal angle in radians from the x-axis
@@ -44,11 +44,7 @@ def cart2cyl(vec_cart, r0, phi0, vec_dim=0):
             where N is the number of vectors.
     """
     rot_matrix = np.array(
-        [
-            [np.cos(phi0), np.sin(phi0), 0],
-            [-np.sin(phi0), np.cos(phi0), 0],
-            [0, 0, 1]
-        ]
+        [[np.cos(phi0), np.sin(phi0), 0], [-np.sin(phi0), np.cos(phi0), 0], [0, 0, 1]]
     )
     match vec_dim:
         case 0:
@@ -68,7 +64,7 @@ def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
     vec_cyl : array_like
         The vector in cylindrical coordinates.
         Either a 1D array of shape (3,)
-           or a 2D array of shape (3, N) or (N, 3) 
+           or a 2D array of shape (3, N) or (N, 3)
            where N is the number of vectors.
     r0 : float
         The radial distance from the origin
@@ -90,11 +86,7 @@ def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
           where N is the number of vectors.
     """
     rot_matrix = np.array(
-        [
-            [np.cos(phi0), -np.sin(phi0), 0],
-            [np.sin(phi0), np.cos(phi0), 0],
-            [0, 0, 1]
-        ]
+        [[np.cos(phi0), -np.sin(phi0), 0], [np.sin(phi0), np.cos(phi0), 0], [0, 0, 1]]
     )
     match vec_dim:
         case 0:

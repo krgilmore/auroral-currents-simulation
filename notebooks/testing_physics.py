@@ -86,11 +86,11 @@ db2 = np.zeros_like(j_full2)
 
 for i_pos, c_pos in enumerate(mlt):
     r_pos = r_distance(c_pos, height[1], np.array(jh0, dtype=bool), mlt)
-  ## TEST 0
+    ## TEST 0
     db0[:, i_pos] = np.nansum(biot_savart(j_full0, r_pos, 0, 0, 0), axis=1)
-  ## TEST 1
+    ## TEST 1
     db1[:, i_pos] = np.nansum(biot_savart(j_full1, r_pos, 0, 0, 0), axis=1)
-  ## TEST 2
+    ## TEST 2
     db2[:, i_pos] = np.nansum(biot_savart(j_full2, r_pos, 0, 0, 0), axis=1)
     # deltaB0 = biot_savart(j_full0, r_pos, 0, 0, 0) ## TEST 0
     # deltaB1 = biot_savart(j_full1, r_pos, 0, 0, 0) ## TEST 1
@@ -125,22 +125,19 @@ r_ring_cyl = np.array(
 j_ring = np.zeros_like(j_ring_cyl)
 r_pos_ring = np.zeros_like(r_ring_cyl)
 for i_phi0, c_phi0 in enumerate(mlt):
-    j_ring[:, i_phi0] = cyl2cart(j_ring_cyl[:, i_phi0],
-                                 r_ring, c_phi0, vec_dim=0)
-    r_pos_ring[:, i_phi0] = cyl2cart(r_ring_cyl[:, i_phi0],
-                                     r_ring, c_phi0, vec_dim=0)
+    j_ring[:, i_phi0] = cyl2cart(j_ring_cyl[:, i_phi0], r_ring, c_phi0, vec_dim=0)
+    r_pos_ring[:, i_phi0] = cyl2cart(r_ring_cyl[:, i_phi0], r_ring, c_phi0, vec_dim=0)
 
 # Expected and calculated B from ring current
 B_ring = np.nansum(biot_savart(j_ring, r_pos_ring, 0, 0, 0), axis=1)
 B_exp = [
     0,
     0,
-    ((sp.constants.mu_0 * 1 * r_ring**2) /
-     (2 * (h_ring**2 + r_ring**2) ** (3 / 2))),
+    ((sp.constants.mu_0 * 1 * r_ring**2) / (2 * (h_ring**2 + r_ring**2) ** (3 / 2))),
 ]
 
 print(
-    f"Expected and calculated B for a ring current with R:{r_ring},"+
-    f" h: {h_ring}, and j0: 1"
+    f"Expected and calculated B for a ring current with R:{r_ring},"
+    + f" h: {h_ring}, and j0: 1"
 )
 print(f"both versions conclude the same: {B_ring == B_exp}")

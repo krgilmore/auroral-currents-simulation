@@ -8,6 +8,7 @@ from geomag_model.biot_savart import biot_savart
 # PARAMETERS #
 BS_FACTOR = sp.constants.mu_0 / (4 * np.pi)  # Biot-Savart constant (mu0/4pi)
 
+
 # FUNCTIONS #
 def test_biot_savart():
     # no current density, expect zero magnetic field
