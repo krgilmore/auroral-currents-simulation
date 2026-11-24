@@ -24,17 +24,21 @@ jobs:
       - name: Install
         run: pip install -e ".[dev]"
 
+      - name: Debug
+        run: |
+          pwd
+          git log -1 --oneline
+          echo "--- tracked test files ---"
+          git ls-files tests
+          echo "--- pytest config and collection ---"
+          python -m pytest --version
+          python -m pytest --collect-only -q
+          
       - name: Lint
         run: |
           ruff check .
           ruff format --check .
           
-      - name: Debug
-        run: |
-          pwd
-          ls -R tests
-          pytest --collect-only
-
       - name: Tests (fast only)
         run: pytest -m "not slow" --cov=geomag_model --cov-report=term-missing
 
