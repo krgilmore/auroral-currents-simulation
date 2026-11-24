@@ -34,8 +34,12 @@ def j_hall(phi_mlt, j0, location, midpoint, duration):
             j_h = j0*np.sin(phi_mlt)
 
         case "auroral":
-            j_h[midpoint-int(0.5*duration):midpoint] = j0
-            j_h[midpoint+1:midpoint+int(0.5*duration)] = -j0
+            if duration%2:
+                j_h[midpoint-int(0.5*duration):midpoint] = j0
+                j_h[midpoint:midpoint+int(0.5*duration)] = -j0
+            else:
+                j_h[midpoint-int(0.5*duration):midpoint] = j0
+                j_h[midpoint+1:midpoint+int(0.5*duration)] = -j0
 
     return j_h
 
@@ -69,9 +73,14 @@ def j_pedersen(phi_mlt, j0, location, midpoint, duration):
             j_p = j0*np.sin(phi_mlt)
 
         case "auroral":
-            j_p[midpoint-int(0.5*duration):midpoint] = j0
-            j_p[midpoint+1:midpoint+int(0.5*duration)] = -j0
+            if duration%2:
+                j_p[midpoint-int(0.5*duration):midpoint] = j0
+                j_p[midpoint:midpoint+int(0.5*duration)] = -j0
+            else:
+                j_p[midpoint-int(0.5*duration):midpoint] = j0
+                j_p[midpoint+1:midpoint+int(0.5*duration)] = -j0
 
+                
     return j_p
 
 ## BIRKELAND CURRENT DENSITY ##
@@ -102,11 +111,19 @@ def j_birkeland(phi_mlt, j0, location, midpoint, duration):
     j_b = np.zeros_like(phi_mlt)
     match location:
         case "polar":
-            j_b[midpoint-int(0.5*duration):midpoint] = -j0
-            j_b[midpoint+1:midpoint+int(0.5*duration)] = j0
+            if duration%2:
+                j_b[midpoint-int(0.5*duration):midpoint] = -j0
+                j_b[midpoint:midpoint+int(0.5*duration)] = j0
+            else:
+                j_b[midpoint-int(0.5*duration):midpoint] = -j0
+                j_b[midpoint+1:midpoint+int(0.5*duration)] = j0
 
         case "equatorial":
-            j_b[midpoint-int(0.5*duration):midpoint] = j0
-            j_b[midpoint:midpoint+int(0.5*duration)] = -j0
+            if duration%2:
+                j_b[midpoint-int(0.5*duration):midpoint] = j0
+                j_b[midpoint:midpoint+int(0.5*duration)] = -j0
+            else:
+                j_b[midpoint-int(0.5*duration):midpoint] = j0
+                j_b[midpoint+1:midpoint+int(0.5*duration)] = -j0
 
     return j_b
