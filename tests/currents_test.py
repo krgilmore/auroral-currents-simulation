@@ -1,9 +1,10 @@
 # IMPORTS #
 import numpy as np
-from geomag_model.currents import *
-import pytest
+
+from geomag_model.currents import j_birkeland, j_hall, j_pedersen
 
 # PARAMETERS #
+
 
 # FUNCTIONS #
 ## POLAR HALL & PEDERSEN CURRENT DENSITY ##
@@ -12,9 +13,9 @@ def test_polar_hall_and_pedersen_follow_sine():
     expected = [0.0, 2.0, 0.0, -2.0]
 
     for current_fn in (j_hall, j_pedersen):
-        result = current_fn(phi, j0=2.0, location="polar",
-                            midpoint=2, duration=4)
+        result = current_fn(phi, j0=2.0, location="polar", midpoint=2, duration=4)
         np.testing.assert_allclose(result, expected, atol=1e-12)
+
 
 ## AURORAL HALL & PEDERSEN CURRENT DENSITY ##
 def test_auroral_hall_and_pedersen_currents():
@@ -24,14 +25,16 @@ def test_auroral_hall_and_pedersen_currents():
     j0 = 2.5
     expected = [0, 0, 0, 2.5, 2.5, -2.5, -2.5, 0, 0, 0, 0]
     for current_fn in (j_hall, j_pedersen):
-        result = current_fn(phi, j0=j0, location="auroral",
-                            midpoint=midpoint, duration=duration)
+        result = current_fn(
+            phi, j0=j0, location="auroral", midpoint=midpoint, duration=duration
+        )
 
         # Check that the current flips sign at the midpoint
-        assert np.all(result[midpoint - int(0.5 * duration):midpoint] == j0)
-        assert np.all(result[midpoint+1:midpoint + int(0.5 * duration)] == -j0)
+        assert np.all(result[midpoint - int(0.5 * duration) : midpoint] == j0)
+        assert np.all(result[midpoint + 1 : midpoint + int(0.5 * duration)] == -j0)
 
         np.testing.assert_allclose(result, expected, atol=1e-12)
+
 
 ## POLAR BOUNDARY BIRKELAND CURRENT DENSITY ##
 def test_polar_birkeland_current():
@@ -41,14 +44,16 @@ def test_polar_birkeland_current():
     j0 = 3.0
     expected = [0, 0, 0, -3.0, -3.0, 3.0, 3.0, 0, 0, 0, 0]
 
-    result = j_birkeland(phi, j0=j0, location="polar",
-                         midpoint=midpoint, duration=duration)
+    result = j_birkeland(
+        phi, j0=j0, location="polar", midpoint=midpoint, duration=duration
+    )
 
     # Check that the current flips sign at the midpoint
-    assert np.all(result[midpoint - int(0.5 * duration):midpoint] == -j0)
-    assert np.all(result[midpoint+1:midpoint + int(0.5 * duration)] == j0)
+    assert np.all(result[midpoint - int(0.5 * duration) : midpoint] == -j0)
+    assert np.all(result[midpoint + 1 : midpoint + int(0.5 * duration)] == j0)
 
     np.testing.assert_allclose(result, expected, atol=1e-12)
+
 
 ## EQUATORIAL BOUNDARY BIRKELAND CURRENT DENSITY ##
 def test_equatorial_birkeland_current():
@@ -58,11 +63,12 @@ def test_equatorial_birkeland_current():
     j0 = 3.0
     expected = [0, 0, 0, 3.0, 3.0, -3.0, -3.0, 0, 0, 0, 0]
 
-    result = j_birkeland(phi, j0=j0, location="equatorial",
-                         midpoint=midpoint, duration=duration)
+    result = j_birkeland(
+        phi, j0=j0, location="equatorial", midpoint=midpoint, duration=duration
+    )
 
     # Check that the current flips sign at the midpoint
-    assert np.all(result[midpoint - int(0.5 * duration):midpoint] == j0)
-    assert np.all(result[midpoint+1:midpoint + int(0.5 * duration)] == -j0)
+    assert np.all(result[midpoint - int(0.5 * duration) : midpoint] == j0)
+    assert np.all(result[midpoint + 1 : midpoint + int(0.5 * duration)] == -j0)
 
     np.testing.assert_allclose(result, expected, atol=1e-12)
