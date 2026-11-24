@@ -38,9 +38,9 @@ def cart2cyl(vec_cart, r0, phi0, vec_dim=0):
                             [0, 0, 1]])
     match vec_dim:
         case 0:
-            vec_cyl = np.matmul(rot_matrix, vec_cart)
+            vec_cyl = np.linalg.matmul(rot_matrix, vec_cart)
         case 1:
-            vec_cyl = np.matmul(vec_cart, rot_matrix)
+            vec_cyl = np.linalg.matmul(vec_cart, rot_matrix.T)
     return vec_cyl
 
 ###  CYLINDRICAL TO CARTESIAN  ###
@@ -69,7 +69,7 @@ def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
                             [0, 0, 1]])
     match vec_dim:
         case 0:
-            vec_cart = np.matmul(rot_matrix, vec_cyl)
+            vec_cart = np.linalg.matmul(rot_matrix, vec_cyl)
         case 1:
-            vec_cart = np.matmul(vec_cyl, rot_matrix)
+            vec_cart = np.linalg.matmul(vec_cyl, rot_matrix.T)
     return vec_cart

@@ -11,12 +11,26 @@ PAIRS_90DEG = [
     pytest.param(
         np.array([[1., 2.], [3., 4.], [5., 6.]]),    # (3, n)
         np.array([[3., 4.], [-1., -2.], [5., 6.]]),
+        0, #vec_dim
         id="shape_3xn",
     ),
     pytest.param(
         np.array([[1., 3., 5.], [2., 4., 6.]]),      # (n, 3)
         np.array([[3., -1., 5.], [4., -2., 6.]]),
+        1, # vec_dim
         id="shape_nx3",
+    ),
+    pytest.param(
+    np.array([[1., 2., 3.], [4., 5., 6.], [7., 8., 9.]]),
+    np.array([[4., 5., 6.], [-1., -2., -3.], [7., 8., 9.]]),
+    0,
+    id="square_3x3_dim0",
+    ),
+    pytest.param(
+    np.array([[1., 4., 7.], [2., 5., 8.], [3., 6., 9.]]),
+    np.array([[4., -1., 7.], [5., -2., 8.], [6., -3., 9.]]),
+    1,
+    id="square_3x3_dim1",
     ),
 ]
 
@@ -29,9 +43,9 @@ def test_cart2cyl():
     vec_cyl = cart2cyl(vec_cart, r0=1.0, phi0=PHI0)
     np.testing.assert_allclose(vec_cyl, [-3.0, -2.0, 4.0], atol=1e-12)
 
-@pytest.mark.parametrize(("vec_cart", "vec_cyl"), PAIRS_90DEG)
-def test_cart2cyl_multiple_vectors(vec_cart, vec_cyl):
-    result = cart2cyl(vec_cart, r0=1.0, phi0=PHI0)
+@pytest.mark.parametrize(("vec_cart", "vec_cyl", "vec_dim"), PAIRS_90DEG)
+def test_cart2cyl_multiple_vectors(vec_cart, vec_cyl, vec_dim):
+    result = cart2cyl(vec_cart, r0=1.0, phi0=PHI0, vec_dim=vec_dim)
     np.testing.assert_allclose(result, vec_cyl, atol=1e-12)
 
 ### CYL2CART ### 
@@ -40,12 +54,13 @@ def test_cyl2cart():
     vec_cart = cyl2cart(vec_cyl, r0=1.0, phi0=PHI0)
     np.testing.assert_allclose(vec_cart, [3.0, 2.0, 4.0], atol=1e-12)
     
-@pytest.mark.parametrize(("vec_cart", "vec_cyl"), PAIRS_90DEG)
-def test_cyl2cart_multiple_vectors(vec_cart, vec_cyl):
-    result = cyl2cart(vec_cyl, r0=1.0, phi0=PHI0)
+@pytest.mark.parametrize(("vec_cart", "vec_cyl", "vec_dim"), PAIRS_90DEG)
+def test_cyl2cart_multiple_vectors(vec_cart, vec_cyl, vec_dim):
+    result = cyl2cart(vec_cyl, r0=1.0, phi0=PHI0, vec_dim=vec_dim)
     np.testing.assert_allclose(result, vec_cart, atol=1e-12)
 
 ## CHECKING THAT CYL2CART ARE REPRODUCING THE EXPECTED UNIT VECTORS ##
+@pytest.mark.parametrize("phi0", [0.0, 0.3, np.pi / 2, np.pi, 4.0])
 def test_cyl2cart_unit_vectors(phi0):
     """r-hat and phi-hat must map to their textbook Cartesian forms."""
     r_hat = cyl2cart(np.array([1.0, 0.0, 0.0]), r0=1.0, phi0=phi0)
