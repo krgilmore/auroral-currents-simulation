@@ -1,4 +1,2 @@
-src/geomag_model/__pycache__/biot_savart.cpython-312.pyc
-src/geomag_model/__pycache__/geometry.cpython-312.pyc
-tests/__pycache__/biot_savart_test.cpython-312-pytest-9.2.0.pyc
-tests/__pycache__/geometry_test.cpython-312.pyc
+src/geomag_model/__pycache__/*.pyc
+tests/__pycache__/*.pyc
