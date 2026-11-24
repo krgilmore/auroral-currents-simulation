@@ -36,10 +36,10 @@ def j_hall(phi_mlt, j0, location, midpoint, duration):
         case "auroral":
             if duration%2:
                 j_h[midpoint-int(0.5*duration):midpoint] = j0
-                j_h[midpoint:midpoint+int(0.5*duration)] = -j0
+                j_h[midpoint+1:midpoint+int(0.5*duration)] = -j0
             else:
                 j_h[midpoint-int(0.5*duration):midpoint] = j0
-                j_h[midpoint+1:midpoint+int(0.5*duration)] = -j0
+                j_h[midpoint:midpoint+int(0.5*duration)] = -j0
 
     return j_h
 
@@ -75,10 +75,10 @@ def j_pedersen(phi_mlt, j0, location, midpoint, duration):
         case "auroral":
             if duration%2:
                 j_p[midpoint-int(0.5*duration):midpoint] = j0
-                j_p[midpoint:midpoint+int(0.5*duration)] = -j0
+                j_p[midpoint+1:midpoint+int(0.5*duration)] = -j0
             else:
                 j_p[midpoint-int(0.5*duration):midpoint] = j0
-                j_p[midpoint+1:midpoint+int(0.5*duration)] = -j0
+                j_p[midpoint:midpoint+int(0.5*duration)] = -j0
 
                 
     return j_p
@@ -113,17 +113,17 @@ def j_birkeland(phi_mlt, j0, location, midpoint, duration):
         case "polar":
             if duration%2:
                 j_b[midpoint-int(0.5*duration):midpoint] = -j0
-                j_b[midpoint:midpoint+int(0.5*duration)] = j0
+                j_b[midpoint+1:midpoint+int(0.5*duration)] = j0
             else:
                 j_b[midpoint-int(0.5*duration):midpoint] = -j0
-                j_b[midpoint+1:midpoint+int(0.5*duration)] = j0
+                j_b[midpoint:midpoint+int(0.5*duration)] = j0
 
         case "equatorial":
             if duration%2:
                 j_b[midpoint-int(0.5*duration):midpoint] = j0
-                j_b[midpoint:midpoint+int(0.5*duration)] = -j0
+                j_b[midpoint+1:midpoint+int(0.5*duration)] = -j0
             else:
                 j_b[midpoint-int(0.5*duration):midpoint] = j0
-                j_b[midpoint+1:midpoint+int(0.5*duration)] = -j0
+                j_b[midpoint:midpoint+int(0.5*duration)] = -j0
 
     return j_b
