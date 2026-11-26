@@ -54,3 +54,21 @@ def loop_field_analytic(R, Icur, rho, dz):
         (R**2 + rho**2 + dz**2) * sp.special.ellipe(k2) - alpha2 * sp.special.ellipk(k2)
     )
     return Brho, Bz
+
+def ring_elements(R1, R2, h, j, thickness, N, M):
+    """Current elements (A*m) and positions (m) for an azimuthal ring
+    with constant current density j (A/m^2) through a rectangular
+    cross-section of radial width R2-R1 and vertical thickness `thickness` (m),
+    centred at height h. Returns Idl (3, M*N), source (3, M*N)."""
+    dR = (R2 - R1) / M
+    R_j = R1 + dR * (np.arange(M) + 0.5)          # bin midpoints
+    phi = np.linspace(0, 2 * np.pi, N, endpoint=False)
+    dphi = 2 * np.pi / N
+    dI = j * thickness * dR                        # A, same for every thin ring
+
+    Rg, Pg = np.meshgrid(R_j, phi, indexing="ij")
+    Rg, Pg = Rg.ravel(), Pg.ravel()
+
+    Idl = dI * Rg * dphi * np.array([-np.sin(Pg), np.cos(Pg), np.zeros_like(Pg)])
+    source = np.array([Rg * np.cos(Pg), Rg * np.sin(Pg), np.full_like(Pg, h)])
+    return Idl, source
