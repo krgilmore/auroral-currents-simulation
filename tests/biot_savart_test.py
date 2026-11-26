@@ -53,3 +53,29 @@ def test_ring_current_on_axis(R, h):
     B_exp = sp.constants.mu_0 * I * R**2 / (2 * (R**2 + h**2) ** 1.5)
 
     np.testing.assert_allclose(B, [0, 0, B_exp], rtol=1e-6, atol=1e-6 * B_exp)
+
+@pytest.mark.parametrize(
+    "R, h, rho, z",
+    [
+        (1.0, 1.0, 0.3, 0.0),
+        (1.0, 0.5, 0.5, 0.2),
+        (2.0, 1.0, 0.7, -0.5),
+        (1.0, 0.0, 2.5, 0.4),   # observer outside the loop radius
+    ],
+)
+def test_ring_current_off_axis(R, h, rho, z):
+    # Off axis test for ring current -- made with help from Claude.
+    N, I = 2000, 1.0
+    phi = np.linspace(0, 2 * np.pi, N, endpoint=False)
+    dphi = 2 * np.pi / N
+
+    Idl = I * R * dphi * np.array([-np.sin(phi), np.cos(phi), np.zeros(N)])
+    source = np.array([R * np.cos(phi), R * np.sin(phi), np.full(N, h)])
+    obs = np.array([rho, 0.0, z])[:, None]
+    r = obs - source
+
+    B = biot_savart(Idl, r).sum(axis=1)
+    Brho, Bz = loop_field_analytic(R, I, rho, dz=z - h)
+
+    # B = (B_x, B_y, B_z); observer at phi = 0 so B_x = B_rho and B_y = 0
+    np.testing.assert_allclose(B, [Brho, 0.0, Bz], rtol=1e-4, atol=1e-4 * abs(Bz))

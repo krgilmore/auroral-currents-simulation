@@ -29,3 +29,28 @@ def biot_savart(j, r, vec_dim=0):  #r0, phi0, <-- currently not using these
     dist = np.linalg.norm(r, axis=vec_dim, keepdims=True)
     B = BS_FACTOR * np.cross(j, r, axis=vec_dim) / dist ** 3
     return B
+
+def loop_field_analytic(R, Icur, rho, dz):
+    """Field (T) of a circular loop of radius R (m), current Icur (A), at
+    radial distance rho (m) and height dz (m) relative to the loop plane.
+    Returns (B_rho, B_z).
+    Function made using Claude.
+    """
+    if rho == 0:
+        # On axis, use the simpler formula
+        Bz = sp.constants.mu_0 * Icur * R**2 / (2 * (R**2 + dz**2) ** 1.5)
+        Brho = 0.0
+        return Brho, Bz
+    alpha2 = R**2 + rho**2 + dz**2 - 2 * R * rho
+    beta2 = R**2 + rho**2 + dz**2 + 2 * R * rho
+    beta = np.sqrt(beta2)
+    k2 = 1 - alpha2 / beta2
+    C = sp.constants.mu_0 * Icur / np.pi
+
+    Bz = C / (2 * alpha2 * beta) * (
+        (R**2 - rho**2 - dz**2) * sp.special.ellipe(k2) + alpha2 * sp.special.ellipk(k2)
+    )
+    Brho = C * dz / (2 * alpha2 * beta * rho) * (
+        (R**2 + rho**2 + dz**2) * sp.special.ellipe(k2) - alpha2 * sp.special.ellipk(k2)
+    )
+    return Brho, Bz
