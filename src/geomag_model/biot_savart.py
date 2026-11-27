@@ -55,7 +55,7 @@ def loop_field_analytic(R, Icur, rho, dz):
     )
     return Brho, Bz
 
-def ring_elements(R1, R2, h, j, thickness, N, M):
+def hall_elements(R1, R2, h, j, thickness, N, M):
     """Current elements (A*m) and positions (m) for an azimuthal ring
     with constant current density j (A/m^2) through a rectangular
     cross-section of radial width R2-R1 and vertical thickness `thickness` (m),
@@ -73,24 +73,52 @@ def ring_elements(R1, R2, h, j, thickness, N, M):
     source = np.array([Rg * np.cos(Pg), Rg * np.sin(Pg), np.full_like(Pg, h)])
     return Idl, source
 
-def ring_elements_jP_jH(R1, R2, h, jP, jH, thickness, N, M):
-    """Current elements (A*m) and positions (m) for an azimuthal ring
-    with constant current density jP (A/m^2) in r-direction
-    and jH (A/m^2) in phi-direction through a rectangular
-    cross-section of radial width R2-R1 and vertical thickness `thickness` (m),
-    centred at height h. Returns Idl (3, M*N), source (3, M*N)."""
-    if R2 <= R1:
-        raise ValueError("R2 must be greater than R1.")
+def pedersen_elements(R1, R2, h, I, N, M):
+    """Radial sheet current at height h (m): total outward current I (A) through
+    every circle, K_r = I/(2 pi R). Idl in A*m, returned as (3, M*N)."""
     dR = (R2 - R1) / M
-    R_j = R1 + dR * (np.arange(M) + 0.5)          # bin midpoints
+    R_j = R1 + dR * (np.arange(M) + 0.5)
     phi = np.linspace(0, 2 * np.pi, N, endpoint=False)
     dphi = 2 * np.pi / N
-    dA = thickness * dR                        # Cross-sectional area, same for every thin ring
-
     Rg, Pg = np.meshgrid(R_j, phi, indexing="ij")
     Rg, Pg = Rg.ravel(), Pg.ravel()
-
-    Idl = dA * Rg * dphi * (jH*np.array([-np.sin(Pg), np.cos(Pg), np.zeros_like(Pg)]) ## azimuthal, Hall current
-                            +jP*np.array([np.cos(Pg), np.sin(Pg), np.zeros_like(Pg)])) ## radial, Pedersen current
-    source = np.array([Rg * np.cos(Pg), Rg * np.sin(Pg), np.full_like(Pg, h)]) ## this describes the disk in which j flows.
+    Idl = I / (2 * np.pi) * dphi * dR * np.array(
+        [np.cos(Pg), np.sin(Pg), np.zeros_like(Pg)]
+    )
+    source = np.array([Rg * np.cos(Pg), Rg * np.sin(Pg), np.full_like(Pg, h)])
     return Idl, source
+
+
+def birkeland_elements(R_edge, z0, z1, I, N, Mz):
+    """N parallel wires at radius R_edge from z0 to z1, total current I (A),
+    positive = +z."""
+    dz = (z1 - z0) / Mz
+    z_j = z0 + dz * (np.arange(Mz) + 0.5)
+    phi = np.linspace(0, 2 * np.pi, N, endpoint=False)
+    Zg, Pg = np.meshgrid(z_j, phi, indexing="ij")
+    Zg, Pg = Zg.ravel(), Pg.ravel()
+    Idl = np.array([np.zeros_like(Pg), np.zeros_like(Pg), np.full_like(Pg, I / N * dz)])
+    source = np.array([R_edge * np.cos(Pg), R_edge * np.sin(Pg), Zg])
+    return Idl, source
+
+#def ring_elements_jP_jH(R1, R2, h, jP, jH, thickness, N, M):
+#    """Current elements (A*m) and positions (m) for an azimuthal ring
+#    with constant current density jP (A/m^2) in r-direction
+#    and jH (A/m^2) in phi-direction through a rectangular
+#    cross-section of radial width R2-R1 and vertical thickness `thickness` (m),
+#    centred at height h. Returns Idl (3, M*N), source (3, M*N)."""
+#    if R2 <= R1:
+#        raise ValueError("R2 must be greater than R1.")
+#    dR = (R2 - R1) / M
+#    R_j = R1 + dR * (np.arange(M) + 0.5)          # bin midpoints
+#    phi = np.linspace(0, 2 * np.pi, N, endpoint=False)
+#    dphi = 2 * np.pi / N
+#    dA = thickness * dR                        # Cross-sectional area, same for every thin ring
+#
+#    Rg, Pg = np.meshgrid(R_j, phi, indexing="ij")
+#    Rg, Pg = Rg.ravel(), Pg.ravel()
+#
+#    Idl = dA * Rg * dphi * (jH*np.array([-np.sin(Pg), np.cos(Pg), np.zeros_like(Pg)]) ## azimuthal, Hall current
+#                            +jP*np.array([np.cos(Pg), np.sin(Pg), np.zeros_like(Pg)])) ## radial, Pedersen current
+#    source = np.array([Rg * np.cos(Pg), Rg * np.sin(Pg), np.full_like(Pg, h)]) ## this describes the disk in which j flows.
+#    return Idl, source
