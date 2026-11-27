@@ -1,7 +1,8 @@
 # IMPORTS #
 import numpy as np
 import scipy as sp
-from geomag_model.biot_savart import biot_savart, loop_field_analytic, ring_elements, BS_FACTOR
+from scipy.integrate import quad
+import geomag_model.biot_savart as bsav
 import pytest
 
 # PARAMETERS #
@@ -20,22 +21,22 @@ def test_biot_savart():
     phi0 = np.pi / 2
 
     # Test with zero current density
-    B_0 = biot_savart(j_0, r)
+    B_0 = bsav.biot_savart(j_0, r)
     np.testing.assert_allclose(B_0, [0.0, 0.0, 0.0], atol=1e-12)
 
     # Test with current density in x-direction
-    B_x = biot_savart(j_x, r)
-    expected_B_x = BS_FACTOR * np.cross(j_x, r) / np.linalg.norm(r) ** 3
+    B_x = bsav.biot_savart(j_x, r)
+    expected_B_x = bsav.BS_FACTOR * np.cross(j_x, r) / np.linalg.norm(r) ** 3
     np.testing.assert_allclose(B_x, expected_B_x, atol=1e-12)
 
     # Test with current density in y-direction
-    B_y = biot_savart(j_y, r)
-    expected_B_y = BS_FACTOR * np.cross(j_y, r) / np.linalg.norm(r) ** 3
+    B_y = bsav.biot_savart(j_y, r)
+    expected_B_y = bsav.BS_FACTOR * np.cross(j_y, r) / np.linalg.norm(r) ** 3
     np.testing.assert_allclose(B_y, expected_B_y, atol=1e-12)
 
     # Test with current density in z-direction
-    B_z = biot_savart(j_z, r)
-    expected_B_z = BS_FACTOR * np.cross(j_z, r) / np.linalg.norm(r) ** 3
+    B_z = bsav.biot_savart(j_z, r)
+    expected_B_z = bsav.BS_FACTOR * np.cross(j_z, r) / np.linalg.norm(r) ** 3
     np.testing.assert_allclose(B_z, expected_B_z, atol=1e-12)
 
 ## ON AXIS RING TEST ##
@@ -51,7 +52,7 @@ def test_ring_current_on_axis(R, h):
     source = np.array([R * np.cos(phi), R * np.sin(phi), np.full(N, h)])
     r = -source  # source -> observer
 
-    B = biot_savart(Idl, r).sum(axis=1)
+    B = bsav.biot_savart(Idl, r).sum(axis=1)
     B_exp = sp.constants.mu_0 * I * R**2 / (2 * (R**2 + h**2) ** 1.5)
 
     np.testing.assert_allclose(B, [0, 0, B_exp], rtol=1e-6, atol=1e-6 * B_exp)
@@ -71,7 +72,7 @@ def test_ring_current_on_axis_flipj(R, h):
     source = np.array([R * np.cos(phi), R * np.sin(phi), np.full(N, h)])
     r = -source  # source -> observer
 
-    B = biot_savart(Idl, r).sum(axis=1)
+    B = bsav.biot_savart(Idl, r).sum(axis=1)
     B_exp = 0. # sp.constants.mu_0 * I * R**2 / (2 * (R**2 + h**2) ** 1.5)
 
     np.testing.assert_allclose(B, [0, 0, B_exp], rtol=1e-6, atol=1e-6)
@@ -97,8 +98,8 @@ def test_ring_current_off_axis(R, h, rho, z):
     obs = np.array([rho, 0.0, z])[:, None]
     r = obs - source
 
-    B = biot_savart(Idl, r).sum(axis=1)
-    Brho, Bz = loop_field_analytic(R, I, rho, dz=z - h)
+    B = bsav.biot_savart(Idl, r).sum(axis=1)
+    Brho, Bz = bsav.loop_field_analytic(R, I, rho, dz=z - h)
 
     # B = (B_x, B_y, B_z); observer at phi = 0 so B_x = B_rho and B_y = 0
     np.testing.assert_allclose(B, [Brho, 0.0, Bz], rtol=1e-4, atol=1e-4 * abs(Bz))
@@ -113,31 +114,29 @@ def test_thin_width_limit(R, h, rho, z, M):
     I, thickness, dR = 1.0, 1e-3, 1e-6
     j = I / (thickness * dR)  # so that j * thickness * dR = I
 
-    Idl, source = ring_elements(R, R + dR, h, j, thickness, N=2000, M=M)
+    Idl, source = bsav.hall_elements(R, R + dR, h, j, thickness, N=2000, M=M)
     obs = np.array([rho, 0.0, z])[:, None]
-    B = biot_savart(Idl, obs - source).sum(axis=1)
+    B = bsav.biot_savart(Idl, obs - source).sum(axis=1)
 
-    Brho, Bz = loop_field_analytic(R + dR / 2, I, rho, dz=z - h)
+    Brho, Bz = bsav.loop_field_analytic(R + dR / 2, I, rho, dz=z - h)
     np.testing.assert_allclose(B, [Brho, 0.0, Bz], rtol=1e-4, atol=1e-4 * abs(Bz))
 
 ## CONVERGENCE TESTS WRT WIDTH NUMBER -- WRITTEN WITH CLAUDE ##
-from scipy.integrate import quad
-
 R1, R2, H = 1.0, 1.5, 0.5
 RHO, Z = 0.3, 0.0           # observer is >= 0.5 m from the ring: keep it away
 K = 1.0                     # j * thickness, in A/m
 
 
 def field(N, M):
-    Idl, source = ring_elements(R1, R2, H, j=K, thickness=1.0, N=N, M=M)
+    Idl, source = bsav.hall_elements(R1, R2, H, j=K, thickness=1.0, N=N, M=M)
     obs = np.array([RHO, 0.0, Z])[:, None]
-    return biot_savart(Idl, obs - source).sum(axis=1)[[0, 2]]  # (B_x, B_z)
+    return bsav.biot_savart(Idl, obs - source).sum(axis=1)[[0, 2]]  # (B_x, B_z)
 
 
 def test_ring_width_converges_in_M():
     # independent reference: integrate thin-loop field over radius
-    Brho = quad(lambda R: loop_field_analytic(R, K, RHO, Z - H)[0], R1, R2)[0]
-    Bz = quad(lambda R: loop_field_analytic(R, K, RHO, Z - H)[1], R1, R2)[0]
+    Brho = quad(lambda R: bsav.loop_field_analytic(R, K, RHO, Z - H)[0], R1, R2)[0]
+    Bz = quad(lambda R: bsav.loop_field_analytic(R, K, RHO, Z - H)[1], R1, R2)[0]
     ref = np.array([Brho, Bz])
 
     Ms = [2, 4, 8, 16]
@@ -156,3 +155,48 @@ def test_ring_width_converges_in_N():
     errs = [np.linalg.norm(field(N=N, M=M) - ref) / np.linalg.norm(ref) for N in Ns]
 
     assert all(e2 < e1 for e1, e2 in zip(errs, errs[1:])), errs
+
+## BIRKELAND CURRENT TESTS ##
+def test_birkeland_single_wire():
+    R, z0, z1, I, z_obs = 1.0, 0.0, 2.0, 1.0, 0.7
+    Idl, src = bsav.birkeland_elements(R, z0, z1, I, N=1, Mz=2000)
+    obs = np.array([0.0, 0.0, z_obs])[:, None]
+    B = bsav.biot_savart(Idl, obs - src).sum(axis=1)
+
+    s = lambda z: (z - z_obs) / np.hypot(R, z - z_obs)
+    By = -sp.constants.mu_0 * I / (4 * np.pi * R) * (s(z1) - s(z0))
+    np.testing.assert_allclose(B, [0, By, 0], rtol=1e-5, atol=1e-14)
+
+## CURRENT CLOSURE AND CONTINUITY ##
+def closed_loop(R1, R2, h, L, I, N, M):
+    parts = [
+        bsav.birkeland_elements(R1, h, h + L, -I, N, M),  # down, inner edge
+        bsav.pedersen_elements(R1, R2, h, +I, N, M),      # outward, sheet
+        bsav.birkeland_elements(R2, h, h + L, +I, N, M),  # up, outer edge
+        bsav.pedersen_elements(R1, R2, h + L, -I, N, M),  # inward, top
+    ]
+    return (np.concatenate([p[0] for p in parts], axis=1),
+            np.concatenate([p[1] for p in parts], axis=1))
+
+
+R1, R2, h, L, I = 1.0, 1.5, 1.0, 1.0, 1.0
+B0 = sp.constants.mu_0 * I / (2 * np.pi * R1)   # field scale
+
+
+@pytest.mark.parametrize("obs", [
+    (0.7, 0.0, h - 0.5),    # below the sheet (the "ground")
+    (0.7, 0.0, h + 0.5),    # inside the inner wire, at wire height
+    (2.5, 0.0, h + 0.5),    # outside the outer wire
+])
+def test_closed_loop_zero_field_outside(obs):
+    Idl, src = closed_loop(R1, R2, h, L, I, N=360, M=100)
+    B = bsav.biot_savart(Idl, np.array(obs)[:, None] - src).sum(axis=1)
+    np.testing.assert_allclose(B, 0.0, atol=1e-3 * B0)
+
+def test_closed_loop_inside_ampere():
+    rho = 1.25
+    Idl, src = closed_loop(R1, R2, h, L, I, N=360, M=100)
+    obs = np.array([rho, 0.0, h + 0.5])[:, None]
+    B = bsav.biot_savart(Idl, obs - src).sum(axis=1)
+    By = -sp.constants.mu_0 * I / (2 * np.pi * rho)   # encloses the downward inner wire
+    np.testing.assert_allclose(B, [0, By, 0], rtol=1e-3, atol=1e-3 * abs(By))
