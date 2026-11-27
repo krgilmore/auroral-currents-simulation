@@ -56,6 +56,26 @@ def test_ring_current_on_axis(R, h):
 
     np.testing.assert_allclose(B, [0, 0, B_exp], rtol=1e-6, atol=1e-6 * B_exp)
 
+@pytest.mark.parametrize("R, h", [(1, 1), (2, 0.5), (1, 3)])
+def test_ring_current_on_axis_flipj(R, h):
+    """Test to see the impact of having current flowing in one direction for 180 degrees
+      and then flip sign for the remaining 180 degrees --> should produce a net zero delta B."""
+    N = 360
+    phi = np.linspace(0, 2 * np.pi, N, endpoint=False)
+    dphi = 2 * np.pi / N
+
+    j = np.sign(np.sin(phi))
+    # I*dl, with dl = R*dphi along phi-hat (written directly in Cartesian)
+    Idl = j * R * dphi * np.array([-np.sin(phi), np.cos(phi), np.zeros(N)])
+    # ring at height h above an observer at the origin
+    source = np.array([R * np.cos(phi), R * np.sin(phi), np.full(N, h)])
+    r = -source  # source -> observer
+
+    B = biot_savart(Idl, r).sum(axis=1)
+    B_exp = 0. # sp.constants.mu_0 * I * R**2 / (2 * (R**2 + h**2) ** 1.5)
+
+    np.testing.assert_allclose(B, [0, 0, B_exp], rtol=1e-6, atol=1e-6)
+
 ## OFF AXIS RING TEST ##
 @pytest.mark.parametrize(
     "R, h, rho, z",
