@@ -1,6 +1,6 @@
 # IMPORTS #
 import numpy as np
-from geomag_model.geometry import cart2cyl, cyl2cart
+from geomag_model.geometry import cart2cyl, cyl2cart, station_position
 import pytest
 
 # At phi0 = pi/2:  r-hat = (0, 1, 0),  phi-hat = (-1, 0, 0)
@@ -114,3 +114,24 @@ def test_cart_cyl_conversions_are_inverses():
     round_trip = cyl2cart(vec_cyl, r0=1.0, phi0=phi0)
 
     np.testing.assert_allclose(round_trip, vec_cart, atol=1e-12)
+
+## CHECK STATION POSITION CALCUALTIONS ##
+def test_station_position_is_on_circle_about_shifted_centre():
+    r_st, r_sh, phi_sh = 1.5, 0.5, 0.7
+    phi = np.linspace(0, 2 * np.pi, 91, endpoint=False)
+    x, y, z = station_position(r_st, phi, r_sh, phi_sh, 0.2)
+
+    cx, cy = r_sh * np.cos(phi_sh), r_sh * np.sin(phi_sh)
+    np.testing.assert_allclose(np.hypot(x - cx, y - cy), r_st)
+    np.testing.assert_allclose(z, 0.2)
+
+def test_station_position_unshifted_is_plain_circle():
+    phi = np.linspace(0, 2 * np.pi, 50, endpoint=False)
+    x, y, _ = station_position(1.5, phi, 0.0, 0.0, 0.0)
+    np.testing.assert_allclose(x, 1.5 * np.cos(phi), atol=1e-12)
+    np.testing.assert_allclose(y, 1.5 * np.sin(phi), atol=1e-12)
+
+def test_station_azimuth_matches_phi_station():
+    phi = np.linspace(0, 2 * np.pi, 50, endpoint=False)
+    x, y, _ = station_position(1.5, phi, 0.5, 0.3, 0.0)
+    np.testing.assert_allclose(np.cos(phi), x / np.hypot(x, y), atol=1e-12)

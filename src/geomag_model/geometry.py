@@ -145,8 +145,12 @@ def station_position(r_station, phi_station, r_shift, phi_shift, z_shift):
         The position of the station in Cartesian coordinates. A 1D array of shape (3,).
     """
     # Convert station position from cylindrical to Cartesian coordinates
-    pos_station = (r_shift*np.cos(phi_station-phi_shift) +
+    r_shift_station = (r_shift*np.cos(phi_station-phi_shift) +
             np.sqrt(r_station**2 - r_shift**2*(np.sin(phi_station-phi_shift))**2))
-    station_pos_cart = cyl2cart(np.array([pos_station, phi_station, z_shift*np.ones_like(phi_station)]), r_shift, phi_shift)
+    station_pos_cart = np.array([r_shift_station * np.cos(phi_station),
+                                 r_shift_station * np.sin(phi_station),
+                                 np.full_like(phi_station, z_shift)])
+
+    # cyl2cart(np.array([pos_station, phi_station, z_shift*np.ones_like(phi_station)]), r_shift, phi_shift)
 
     return station_pos_cart
