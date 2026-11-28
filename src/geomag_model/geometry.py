@@ -80,7 +80,15 @@ def cart2cyl(vec_cart, r0, phi0, vec_dim=0):
     vec_cyl : ndarray   
         The vector in cylindrical coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
     """
-    return _rotate_vectors(vec_cart, phi0, vec_dim, inverse=False)
+    rot_matrix = np.array([[np.cos(phi0), np.sin(phi0), np.zeros_like(phi0)],
+                            [-np.sin(phi0), np.cos(phi0), np.zeros_like(phi0)],
+                            [np.zeros_like(phi0), np.zeros_like(phi0), np.ones_like(phi0)]])
+    match vec_dim:
+        case 0:
+            vec_cyl = np.linalg.matmul(rot_matrix, vec_cart)
+        case 1:
+            vec_cyl = np.linalg.matmul(vec_cart, rot_matrix.T)
+    return vec_cyl
 
 ###  CYLINDRICAL TO CARTESIAN  ###
 def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
@@ -104,7 +112,15 @@ def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
     vec_cart : ndarray
         The vector in Cartesian coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
     """
-    return _rotate_vectors(vec_cyl, phi0, vec_dim, inverse=True)
+    rot_matrix = np.array([[np.cos(phi0), -np.sin(phi0), np.zeros_like(phi0)],
+                            [np.sin(phi0), np.cos(phi0), np.zeros_like(phi0)],
+                            [np.zeros_like(phi0), np.zeros_like(phi0), np.ones_like(phi0)]])
+    match vec_dim:
+        case 0:
+            vec_cart = np.linalg.matmul(rot_matrix, vec_cyl)
+        case 1:
+            vec_cart = np.linalg.matmul(vec_cyl, rot_matrix.T)
+    return vec_cart
 
 ## OFF-CENTRE STATION POSITION ##
 def station_position(r_station, phi_station, r_shift, phi_shift, z_shift):
@@ -131,6 +147,6 @@ def station_position(r_station, phi_station, r_shift, phi_shift, z_shift):
     # Convert station position from cylindrical to Cartesian coordinates
     pos_station = (r_shift*np.cos(phi_station-phi_shift) +
             np.sqrt(r_station**2 - r_shift**2*(np.sin(phi_station-phi_shift))**2))
-    station_pos_cart = cyl2cart(np.array([pos_station, phi_station, z_shift*np.ones_like(phi_station)]))
-    
+    station_pos_cart = cyl2cart(np.array([pos_station, phi_station, z_shift*np.ones_like(phi_station)]), r_shift, phi_shift)
+
     return station_pos_cart
