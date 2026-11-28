@@ -6,6 +6,7 @@ Created on Mon Nov 23 09:54:10 2026
 """
 # PACKAGES #
 import numpy as np
+import matplotlib.pyplot as plt
 import scipy as sp
 import geomag_model.biot_savart as bsav
 from geomag_model.currents import j_birkeland, j_hall, j_pedersen
@@ -107,9 +108,96 @@ Idl, source = bsav.ring_elements_jP_jH(10., 15., 10., 1., 1., 0.01, 128, 128)
 obs = np.array([0.0, 0.0, 1.])[:, None]
 B_finring = bsav.biot_savart(Idl, obs - source).sum(axis=1)
 
+# %% PLOTTING FUNCTION FOR AURORA AND DELTA B
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.patches import Wedge
+
+
+def plot_overview(mlt, obs_xyz, dB, R1, R2, labels=("B_x", "B_y", "B_z")):
+    """Left: top-down view of the ring current and the observer path.
+    Right: three stacked dB components (nT) against MLT, sharing the x-axis.
+
+    mlt     : (N,) magnetic local time of the observer, in hours
+    obs_xyz : (3, N) observer positions (m or normalised units)
+    dB      : (3, N) perturbation in tesla; converted to nT here
+    """
+    fig = plt.figure(figsize=(12, 6), constrained_layout=True)
+    gs = fig.add_gridspec(3, 2, width_ratios=[1.3, 1])
+
+    # left: one big axis spanning all three rows
+    ax_map = fig.add_subplot(gs[:, 0])
+
+    # right: three axes sharing x with the first one
+    ax_b = [fig.add_subplot(gs[0, 1])]
+    ax_b += [fig.add_subplot(gs[i, 1], sharex=ax_b[0]) for i in (1, 2)]
+
+    # --- left panel ---
+    ring = Wedge((0, 0), R2, 0, 360, width=R2 - R1, alpha=0.3, color="tab:orange",
+                 label="ring current")
+    ax_map.add_patch(ring)
+    sc = ax_map.scatter(obs_xyz[0], obs_xyz[1], c=mlt, cmap="viridis", s=12,
+                        label="observer path")
+    ax_map.plot(0, 0, "k+", ms=10)                      # origin / pole
+    ax_map.set_aspect("equal")
+    ax_map.set_xlabel("x")
+    ax_map.set_ylabel("y")
+    ax_map.legend(loc="upper right")
+    fig.colorbar(sc, ax=ax_map, label="MLT (h)", shrink=0.8)
+
+    # --- right panels ---
+    for ax, series, label in zip(ax_b, dB, labels):
+        ax.plot(mlt, series * 1e9)                       # T -> nT
+        ax.set_ylabel(f"Δ{label} (nT)")
+        ax.axhline(0, color="k", lw=0.5)
+        ax.grid(alpha=0.3)
+    for ax in ax_b[:-1]:
+        ax.tick_params(labelbottom=False)                # hide x labels except bottom
+    ax_b[-1].set_xlabel("MLT (h)")
+
+    return fig, ax_map, ax_b
+
 # %% test results from rotating station
-phi_15min = np.linspace(0, 2 * np.pi, 92)
+N = 96
+phi_15min = np.linspace(0, 2 * np.pi, N)
+
+## AURORAL OVAL AND CURRENT DEFINITIONS
+R_in = 1.0
+R_out = 2.0
+h = 1.0
+L = 100.0
+curI = 1.0
+
+## DESCRIPTION OF THE CURRENT SOURCE ##
+Idl, src = bsav.closed_loop(R_in, R_out, h, L, curI, N, N)
+
+# %% Trying out different radius of station
+## SHIFTED STATION DESCRIPTION ##
 phi_shift = 0.0
-R_st = 1.5
+R_st = [0.1, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 5.0, 10.0]
 delR = 0.5
-pos_station = station_position(R_st, phi_15min, delR, phi_shift)
+
+for curR_st in R_st:
+    pos_station = station_position(curR_st, phi_15min, delR, phi_shift, 0.0)
+    ## CALCULATINON OF MAGNETIC FIELD PERTUBATION ##
+    B_full = np.empty_like(pos_station)
+    for c_pos in range(N):
+        B_full[:, c_pos] = bsav.biot_savart(Idl, pos_station[:,c_pos][:, None]
+                                            - src).sum(axis=1)
+        
+    ## PLOT OF RESULTING MAGNETIC PERTUBATION + AURORAL OVAL + STATION PATH ##
+    
+    # plt.plot(B_full[0,:])
+    
+    fig, ax_map, ax_b = plot_overview((24 / (2 * np.pi))*phi_15min,
+                                      pos_station, B_full, R1 = R_in, R2 = R_out)
+    ax_map.set_title(f"R_shift:{curR_st}")
+    plt.show()
+
+
+# %% TESTING MULTI ANGLE MATMUL
+# phi_list = np.linspace(0, 2 * np.pi, 5)
+# rot_matrix = np.array([[np.cos(phi_list), np.sin(phi_list), np.zeros_like(phi_list)],
+#                        [-np.sin(phi_list), np.cos(phi_list), np.zeros_like(phi_list)],
+#                        [np.zeros_like(phi_list), np.zeros_like(phi_list), np.ones_like(phi_list)]])
+# vec_cyl = np.linalg.matmul(rot_matrix, vec_cart)
