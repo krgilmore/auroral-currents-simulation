@@ -75,30 +75,30 @@ def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
     return vec_cart
 
 ## OFF-CENTRE STATION POSITION ##
-def station_position(r0, phi0, z0, r_station, phi_station, z_station):
+def station_position(r_station, phi_station, r_shift, phi_shift, z_shift):
     """
     Computes the position of a station in Cartesian coordinates given its position in cylindrical coordinates.
 
     Parameters
     ----------
-    r0 : float
-        The radial distance from the origin to the point of interest in cylindrical coordinates.
-    phi0 : float
-        The azimuthal angle in radians from the x-axis to the point of interest in cylindrical coordinates.
-    z0 : float
-        The height above the xy-plane in cylindrical coordinates.
     r_station : float
-        The radial distance from the origin to the station in cylindrical coordinates.
+        The radial distance of the station to the shifted centre in cylindrical coordinates.
     phi_station : float
-        The azimuthal angle in radians from the x-axis to the station in cylindrical coordinates.
-    z_station : float
-        The height above the xy-plane of the station in cylindrical coordinates.
+        The azimuthal angle in radians for the station in cylindrical coordinates.
+    r_shift : float
+        The radial distance of the origin to the shifted centre.
+    phi_shift : float
+        The azimuthal angle in radians from the origin to the shifted centre.
+    z_shift : float
+        The height above the xy-plane in cylindrical coordinates.
     Returns 
     -------
     station_pos_cart : ndarray
         The position of the station in Cartesian coordinates. A 1D array of shape (3,).
     """
     # Convert station position from cylindrical to Cartesian coordinates
-    station_pos_cart = cyl2cart(np.array([r_station, phi_station, z_station]), r0, phi0)
+    pos_station = (r_shift*np.cos(phi_station-phi_shift) +
+            np.sqrt(r_station**2 - r_shift**2*(np.sin(phi_station-phi_shift))**2))
+    station_pos_cart = cyl2cart(np.array([pos_station, phi_station, z_shift*np.ones_like(phi_station)]))
     
     return station_pos_cart
