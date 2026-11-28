@@ -48,6 +48,19 @@ def test_cart2cyl_multiple_vectors(vec_cart, vec_cyl, vec_dim):
     result = cart2cyl(vec_cart, r0=1.0, phi0=PHI0, vec_dim=vec_dim)
     np.testing.assert_allclose(result, vec_cyl, atol=1e-12)
 
+@pytest.mark.parametrize("vec_dim", [0, 1])
+def test_cart2cyl_per_vector_angles(vec_dim):
+    vec_cart = np.array([[1., 2.], [3., 4.], [5., 6.]])
+    phi0 = np.array([0., np.pi / 2])
+    expected = np.array([[1., 4.], [3., -2.], [5., 6.]])
+    if vec_dim == 1:
+        vec_cart = vec_cart.T
+        expected = expected.T
+
+    result = cart2cyl(vec_cart, r0=1.0, phi0=phi0, vec_dim=vec_dim)
+
+    np.testing.assert_allclose(result, expected, atol=1e-12)
+
 ### CYL2CART ### 
 def test_cyl2cart():
     vec_cyl = np.array([2.0, -3.0, 4.0])
@@ -58,6 +71,27 @@ def test_cyl2cart():
 def test_cyl2cart_multiple_vectors(vec_cart, vec_cyl, vec_dim):
     result = cyl2cart(vec_cyl, r0=1.0, phi0=PHI0, vec_dim=vec_dim)
     np.testing.assert_allclose(result, vec_cart, atol=1e-12)
+
+@pytest.mark.parametrize("vec_dim", [0, 1])
+def test_cyl2cart_per_vector_angles(vec_dim):
+    vec_cyl = np.array([[1., 4.], [3., -2.], [5., 6.]])
+    phi0 = np.array([0., np.pi / 2])
+    expected = np.array([[1., 2.], [3., 4.], [5., 6.]])
+    if vec_dim == 1:
+        vec_cyl = vec_cyl.T
+        expected = expected.T
+
+    result = cyl2cart(vec_cyl, r0=1.0, phi0=phi0, vec_dim=vec_dim)
+
+    np.testing.assert_allclose(result, expected, atol=1e-12)
+
+def test_angle_array_broadcasts_single_vector():
+    vec_cart = np.array([1., 0., 2.])
+    phi0 = np.array([0., np.pi / 2])
+
+    result = cart2cyl(vec_cart, r0=1.0, phi0=phi0)
+
+    np.testing.assert_allclose(result, [[1., 0.], [0., -1.], [2., 2.]], atol=1e-12)
 
 ## CHECKING THAT CYL2CART ARE REPRODUCING THE EXPECTED UNIT VECTORS ##
 @pytest.mark.parametrize("phi0", [0.0, 0.3, np.pi / 2, np.pi, 4.0])
