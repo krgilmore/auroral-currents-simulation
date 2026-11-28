@@ -122,3 +122,13 @@ def birkeland_elements(R_edge, z0, z1, I, N, Mz):
 #                            +jP*np.array([np.cos(Pg), np.sin(Pg), np.zeros_like(Pg)])) ## radial, Pedersen current
 #    source = np.array([Rg * np.cos(Pg), Rg * np.sin(Pg), np.full_like(Pg, h)]) ## this describes the disk in which j flows.
 #    return Idl, source
+
+def closed_loop(R1, R2, h, L, I, N, M):
+    parts = [
+        birkeland_elements(R1, h, h + L, -I, N, M),  # down, inner edge
+        pedersen_elements(R1, R2, h, +I, N, M),      # outward, sheet
+        birkeland_elements(R2, h, h + L, +I, N, M),  # up, outer edge
+        pedersen_elements(R1, R2, h + L, -I, N, M),  # inward, top
+    ]
+    return (np.concatenate([p[0] for p in parts], axis=1),
+            np.concatenate([p[1] for p in parts], axis=1))

@@ -168,20 +168,8 @@ def test_birkeland_single_wire():
     np.testing.assert_allclose(B, [0, By, 0], rtol=1e-5, atol=1e-14)
 
 ## CURRENT CLOSURE AND CONTINUITY ##
-def closed_loop(R1, R2, h, L, I, N, M):
-    parts = [
-        bsav.birkeland_elements(R1, h, h + L, -I, N, M),  # down, inner edge
-        bsav.pedersen_elements(R1, R2, h, +I, N, M),      # outward, sheet
-        bsav.birkeland_elements(R2, h, h + L, +I, N, M),  # up, outer edge
-        bsav.pedersen_elements(R1, R2, h + L, -I, N, M),  # inward, top
-    ]
-    return (np.concatenate([p[0] for p in parts], axis=1),
-            np.concatenate([p[1] for p in parts], axis=1))
-
-
 R1, R2, h, L, I = 1.0, 1.5, 1.0, 1.0, 1.0
 B0 = sp.constants.mu_0 * I / (2 * np.pi * R1)   # field scale
-
 
 @pytest.mark.parametrize("obs", [
     (0.7, 0.0, h - 0.5),    # below the sheet (the "ground")
@@ -189,13 +177,13 @@ B0 = sp.constants.mu_0 * I / (2 * np.pi * R1)   # field scale
     (2.5, 0.0, h + 0.5),    # outside the outer wire
 ])
 def test_closed_loop_zero_field_outside(obs):
-    Idl, src = closed_loop(R1, R2, h, L, I, N=360, M=100)
+    Idl, src = bsav.closed_loop(R1, R2, h, L, I, N=360, M=100)
     B = bsav.biot_savart(Idl, np.array(obs)[:, None] - src).sum(axis=1)
     np.testing.assert_allclose(B, 0.0, atol=1e-3 * B0)
 
 def test_closed_loop_inside_ampere():
     rho = 1.25
-    Idl, src = closed_loop(R1, R2, h, L, I, N=360, M=100)
+    Idl, src = bsav.closed_loop(R1, R2, h, L, I, N=360, M=100)
     obs = np.array([rho, 0.0, h + 0.5])[:, None]
     B = bsav.biot_savart(Idl, obs - src).sum(axis=1)
     By = -sp.constants.mu_0 * I / (2 * np.pi * rho)   # encloses the downward inner wire

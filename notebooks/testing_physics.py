@@ -9,7 +9,7 @@ import numpy as np
 import scipy as sp
 import geomag_model.biot_savart as bsav
 from geomag_model.currents import j_birkeland, j_hall, j_pedersen
-from geomag_model.geometry import cart2cyl, cyl2cart
+from geomag_model.geometry import cart2cyl, cyl2cart, station_position
 
 # PARAMETERS #
 dpts = 1440
@@ -106,3 +106,10 @@ Idl, source = bsav.ring_elements_jP_jH(10., 15., 10., 1., 1., 0.01, 128, 128)
 
 obs = np.array([0.0, 0.0, 1.])[:, None]
 B_finring = bsav.biot_savart(Idl, obs - source).sum(axis=1)
+
+# %% test results from rotating station
+phi_15min = np.linspace(0, 2 * np.pi, 92)
+phi_shift = 0.0
+R_st = 1.5
+delR = 0.5
+pos_station = station_position(R_st, phi_15min, delR, phi_shift)
