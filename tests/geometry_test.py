@@ -1,6 +1,6 @@
 # IMPORTS #
 import numpy as np
-from geomag_model.geometry import cart2cyl, cyl2cart, station_position
+from geomag_model.geometry import cart2cyl, cyl2cart, perc_aurora, station_position
 import pytest
 
 # At phi0 = pi/2:  r-hat = (0, 1, 0),  phi-hat = (-1, 0, 0)
@@ -135,3 +135,22 @@ def test_station_azimuth_matches_phi_station():
     phi = np.linspace(0, 2 * np.pi, 50, endpoint=False)
     x, y, _ = station_position(1.5, phi, 0.5, 0.3, 0.0)
     np.testing.assert_allclose(np.cos(phi), x / np.hypot(x, y), atol=1e-12)
+
+## CHECK IF PERCENTAGE IN AURORA FUNCTION WORKS ##
+#@pytest.mark.parametrize("r_st", [0.0, 0.3, np.pi / 2, np.pi, 4.0])
+def test_perc_aurora():
+    N = 100
+    r_in = 1.0
+    r_out = 2.0
+    phi_st = np.linspace(0, 2 * np.pi, N)
+    r_st_in = np.full(N, 0.5)
+    r_st_out = np.full(N, 2.5)
+    r_st_aur = (0.5*np.cos(phi_st-0.0) +
+            np.sqrt(1.0**2 - 0.5**2*(np.sin(phi_st-0.0))**2))
+    ### INSIDE AURORA OVAL CHECK ###
+    np.testing.assert_equal(perc_aurora(r_st_in, r_in, r_out), "Inside polar cap") 
+    ### OUTSIDE AURORA CHECK ###
+    np.testing.assert_equal(perc_aurora(r_st_out, r_in, r_out), "Outside auroral oval")
+    ### WITHIN AURORAL OVAL CHECK ###
+    perc = perc_aurora(r_st_aur, r_in, r_out)
+    assert "Within auroral oval" in perc

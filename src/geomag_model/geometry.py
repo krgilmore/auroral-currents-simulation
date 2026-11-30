@@ -154,3 +154,30 @@ def station_position(r_station, phi_station, r_shift, phi_shift, z_shift):
     # cyl2cart(np.array([pos_station, phi_station, z_shift*np.ones_like(phi_station)]), r_shift, phi_shift)
 
     return station_pos_cart
+
+## PERCENTAGE IN AURORA CHECK ##
+def perc_aurora(r_st, r_in, r_out):
+    """
+    Computes percentage that station is within auroral oval -- returns a string (with percentage)
+ 
+    Parameters
+    ----------
+    r_st : array
+        The radial distance of the station across the stations path.
+    r_in : float
+        The inner radial distance of the auroral oval.
+    r_out : float
+        The outer radial distance of the auroral oval.
+    
+    Returns
+    ----------
+    str
+        A string descrining if station is insiside, outside of with in the auroral oval % of time.
+    """
+    if np.all(r_st < np.full_like(r_st, r_in)):
+        return "Inside polar cap"
+    elif np.all(r_st > np.full_like(r_st, r_out)):
+        return "Outside auroral oval"
+    else:
+        perc = sum(np.logical_and(r_st >= r_in, r_st <= r_out)) / len(r_st) * 100
+        return f"Within auroral oval: {perc:.2f}%"
