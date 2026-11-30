@@ -1,6 +1,8 @@
 # IMPORTS #
 import numpy as np
 import scipy as sp
+import geomag_model.currents as currents
+import geomag_model.geometry as geom
 
 # PARAMETER DEFINITIONS #
 BS_FACTOR = sp.constants.mu_0 / (4 * np.pi)  # Biot-Savart constant (mu0/4pi)
@@ -132,3 +134,57 @@ def closed_loop(R1, R2, h, L, I, N, M):
     ]
     return (np.concatenate([p[0] for p in parts], axis=1),
             np.concatenate([p[1] for p in parts], axis=1))
+
+### UPDATED CURRENT ELEMENTS FROM CLAUDE ###
+# THIS VARIATION BUILDS ON THE MODIFIED FUNCTIONS IN CURRENTS TO BE ABLE TO INCLUDE POLAR CURRENTS AND A SIGN FLIP AT MIDDAY / MIDNIGHT #
+
+# --- element builders ---------------------------------------------------------
+def sheet_elements(field, Ra, Rb, h, M, N, sign=1.0):
+    """Idl = K dA (A*m) for a sheet current K = field(R, phi) on Ra < R < Rb at height h.
+    Use Ra = 0 for the polar cap. Midpoint rule, dA = R dR dphi."""
+    dR = (Rb - Ra) / M
+    R_j = Ra + dR * (np.arange(M) + 0.5)
+    phi = np.linspace(0, 2 * np.pi, N, endpoint=False)
+    Rg, Pg = np.meshgrid(R_j, phi, indexing="ij")
+    Rg, Pg = Rg.ravel(), Pg.ravel()
+    KR, Kp = field(Rg, Pg)
+    dA = Rg * dR * (2 * np.pi / N)
+    Idl = sign * dA * np.array([KR * np.cos(Pg) - Kp * np.sin(Pg),
+                                KR * np.sin(Pg) + Kp * np.cos(Pg),
+                                np.zeros_like(Pg)])
+    src = np.array([Rg * np.cos(Pg), Rg * np.sin(Pg), np.full_like(Pg, h)])
+    return Idl, src
+
+def birkeland_elements_upd(R_edge, z0, z1, I_phi, Mz):
+    """One z-directed wire per azimuth at R_edge; I_phi (N,) is each wire's current (A)."""
+    N = len(I_phi)
+    phi = np.linspace(0, 2 * np.pi, N, endpoint=False)
+    dz = (z1 - z0) / Mz
+    z_j = z0 + dz * (np.arange(Mz) + 0.5)
+    Zg, Pg = np.meshgrid(z_j, phi, indexing="ij")
+    Ig = np.broadcast_to(I_phi, Zg.shape).ravel()
+    Zg, Pg = Zg.ravel(), Pg.ravel()
+    Idl = np.array([np.zeros_like(Pg), np.zeros_like(Pg), Ig * dz])
+    src = np.array([R_edge * np.cos(Pg), R_edge * np.sin(Pg), Zg])
+    return Idl, src
+
+# --- assembly -------------------------------------------------------------------
+def hall_system(R1, R2, h, K_H, N, M):
+    return [sheet_elements(lambda R, p: currents.hall_cap_field(R, p, K_H), 0, R1, h, M, N),
+            sheet_elements(lambda R, p: currents.hall_oval_field(R, p, K_H, R1, R2), R1, R2, h, M, N)]
+
+def pedersen_system(R1, R2, h, L, K_P, eta, N, M, Mz):
+    cap = lambda R, p: currents.pedersen_cap_field(R, p, K_P)
+    oval = lambda R, p: currents.pedersen_oval_field(R, p, K_P, R1, eta)
+    I1, I2 = currents.birkeland_currents(R1, K_P, eta, N)
+    return [sheet_elements(cap, 0, R1, h, M, N),
+            sheet_elements(oval, R1, R2, h, M, N),
+            sheet_elements(cap, 0, R1, h + L, M, N, sign=-1),     # return path on top
+            sheet_elements(oval, R1, R2, h + L, M, N, sign=-1),
+            birkeland_elements_upd(R1, h, h + L, I1, Mz),
+            birkeland_elements_upd(R2, h, h + L, I2, Mz)]
+
+def total_B(parts, obs):
+    Idl = np.concatenate([p[0] for p in parts], axis=1)
+    src = np.concatenate([p[1] for p in parts], axis=1)
+    return biot_savart(Idl, np.asarray(obs, float)[:, None] - src).sum(axis=1)
