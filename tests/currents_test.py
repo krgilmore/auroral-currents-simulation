@@ -68,12 +68,6 @@ def test_equatorial_birkeland_current():
     np.testing.assert_allclose(result, expected, atol=1e-12)
 
 ## TESTS TO CHECK NEW POLAR CAP FIELD FUNCTIONS WRITTEN BY CLAUDE ##
-### SHEET BUILDER AGAINST EXACT ANSWER ###
-@pytest.mark.parametrize("field, unit", [
-    (lambda R, p: pedersen_cap_field(R, p, 1.0), [1, 0, 0]),   # K = +y  ->  B along +x
-    (lambda R, p: hall_cap_field(R, p, 1.0),     [0, 1, 0]),   # K = -x  ->  B along +y
-])
-
 ### DIVERGENCE-FREE CHECK ###
 def divergence(field, R, phi, eps=1e-5):
     KRp, _ = field(R + eps, phi); KRm, _ = field(R - eps, phi)

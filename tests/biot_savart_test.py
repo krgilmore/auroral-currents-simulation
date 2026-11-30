@@ -192,6 +192,11 @@ def test_closed_loop_inside_ampere():
 
 ### NEW TESTS FOR CODE WRITTEN BY CLAUDE TO INCLUDE POLAR CAP AND SIGN FLIP AT MIDDAY / MIDNIGHT ###
 ## TEST SHEET BUILDER AGAINST EXACT ANSWER ##
+@pytest.mark.parametrize("field, unit", [
+    (lambda R, p: currents.pedersen_cap_field(R, p, 1.0), [1, 0, 0]),   # K = +y  ->  B along +x
+    (lambda R, p: currents.hall_cap_field(R, p, 1.0),     [0, 1, 0]),   # K = -x  ->  B along +y
+])
+
 @pytest.mark.parametrize("z", [0.3, 0.6])
 def test_cap_sheet_exact_on_axis(field, unit, z):
     a = 1.0
