@@ -59,75 +59,117 @@ def _rotate_vectors(vec, phi0, vec_dim, inverse):
 
 ## ROTATIONS ##
 ###  CARTESIAN TO CYLINDRICAL  ###
-def cart2cyl(vec_cart, r0, phi0, vec_dim=0):
-    """
-    Converts a vector from Cartesian to cylindrical coordinates.
-
-    Parameters
-    ----------  
-    vec_cart : array_like
-        The vector in Cartesian coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
-    r0 : float
-        The radial distance from the origin to the point of interest in cylindrical coordinates.
-    phi0 : float or array_like
-        The azimuthal angle(s) in radians from the x-axis to the point(s) of interest.
-        For multiple vectors, provide either one angle or one angle per vector.
-        For a single vector, an angle array produces one output vector per angle.
-    vec_dim : int, optional
-        The dimension along which the vector is defined. If vec_dim=0, the vector is defined along the first axis (i.e., shape (3, N)). If vec_dim=1, the vector is defined along the second axis (i.e., shape (N, 3)). Default is 0.
-    Returns 
-    -------
-    vec_cyl : ndarray   
-        The vector in cylindrical coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
-    """
-    rot_matrix = np.array([[np.cos(phi0), np.sin(phi0), np.zeros_like(phi0)],
-                            [-np.sin(phi0), np.cos(phi0), np.zeros_like(phi0)],
-                            [np.zeros_like(phi0), np.zeros_like(phi0), np.ones_like(phi0)]])
-    match vec_dim:
-        case 0:
-            vec_cyl = np.stack([np.linalg.matmul(rot_matrix[:, :, i], vec_cart[:, i]) for i in range(vec_cart.shape[1])],
-                                axis = 1)
-        case 1:
-            vec_cyl = np.stack([np.linalg.matmul(vec_cart[i, :], rot_matrix[:, :, i].T) for i in range(vec_cart.shape[0])],
-                                axis = 0)
-    return vec_cyl
+# def cart2cyl(vec_cart, r0, phi0, vec_dim=0):
+#     """
+#     Converts a vector from Cartesian to cylindrical coordinates.
+# 
+#     Parameters
+#     ----------  
+#     vec_cart : array_like
+#         The vector in Cartesian coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
+#     r0 : float
+#         The radial distance from the origin to the point of interest in cylindrical coordinates.
+#     phi0 : float or array_like
+#         The azimuthal angle(s) in radians from the x-axis to the point(s) of interest.
+#         For multiple vectors, provide either one angle or one angle per vector.
+#         For a single vector, an angle array produces one output vector per angle.
+#     vec_dim : int, optional
+#         The dimension along which the vector is defined. If vec_dim=0, the vector is defined along the first axis (i.e., shape (3, N)). If vec_dim=1, the vector is defined along the second axis (i.e., shape (N, 3)). Default is 0.
+#     Returns 
+#     -------
+#     vec_cyl : ndarray   
+#         The vector in cylindrical coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
+#     """
+#     rot_matrix = np.array([[np.cos(phi0), np.sin(phi0), np.zeros_like(phi0)],
+#                             [-np.sin(phi0), np.cos(phi0), np.zeros_like(phi0)],
+#                             [np.zeros_like(phi0), np.zeros_like(phi0), np.ones_like(phi0)]])
+#     match vec_dim:
+#         case 0:
+#             vec_cyl = np.stack([np.linalg.matmul(rot_matrix[:, :, i], vec_cart[:, i]) 
+#                                 for i in range(np.atleast_2d(vec_cart.shape[1]))],
+#                                 axis = 1)
+#         case 1:
+#             vec_cyl = np.stack([np.linalg.matmul(vec_cart[i, :], rot_matrix[:, :, i].T)
+#                                  for i in range(np.atleast_2d(vec_cart.shape[0]))],
+#                                 axis = 0)
+#     return vec_cyl
 
 ###  CYLINDRICAL TO CARTESIAN  ###
+# def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
+#     """
+#     Converts a vector from cylindrical to Cartesian coordinates.
+#
+#    Parameters
+#    ----------
+#    vec_cyl : array_like
+#        The vector in cylindrical coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.    
+#    r0 : float
+#        The radial distance from the origin to the point of interest in cylindrical coordinates.
+#    phi0 : float or array_like
+#        The azimuthal angle(s) in radians from the x-axis to the point(s) of interest.
+#        For multiple vectors, provide either one angle or one angle per vector.
+#        For a single vector, an angle array produces one output vector per angle.
+#    vec_dim : int, optional 
+#            The dimension along which the vector is defined. If vec_dim=0, the vector is defined along the first axis (i.e., shape (3, N)). If vec_dim=1, the vector is defined along the second axis (i.e., shape (N, 3)). Default is 0.
+#    Returns 
+#    -------
+#    vec_cart : ndarray
+#        The vector in Cartesian coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
+#    """
+#    rot_matrix = np.array([[np.cos(phi0), -np.sin(phi0), np.zeros_like(phi0)],
+#                            [np.sin(phi0), np.cos(phi0), np.zeros_like(phi0)],
+#                            [np.zeros_like(phi0), np.zeros_like(phi0), np.ones_like(phi0)]])
+#    match vec_dim:
+#        case 0:
+#            vec_cart = np.stack([np.linalg.matmul(rot_matrix[:, :, i], vec_cyl[:, i])
+#                                  for i in range(np.atleast_2d(vec_cart.shape[1]))],
+#                                axis = 1)
+#        case 1:
+#            vec_cart = np.stack([np.linalg.matmul(vec_cyl[i, :], rot_matrix[:, :, i].T)
+#                                  for i in range(np.atleast_2d(vec_cart.shape[0]))],
+#                               axis = 0)
+#    return vec_cart
+
+### UPDATED VERSIONS OF CART2CYL AND CYL2CART BASED ON MODIFICATIONS PROPOSED BY CLAUDE ###
+import numpy as np
+
+
+def _rotation_cart_to_cyl(phi0):
+    """Rotation matrices of shape phi0.shape + (3, 3) taking Cartesian
+    components to (r, phi, z) components at azimuth phi0."""
+    phi = np.asarray(phi0, dtype=float)
+    c, s = np.cos(phi), np.sin(phi)
+    zero, one = np.zeros_like(c), np.ones_like(c)
+    return np.stack(
+        [
+            np.stack([c, s, zero], axis=-1),
+            np.stack([-s, c, zero], axis=-1),
+            np.stack([zero, zero, one], axis=-1),
+        ],
+        axis=-2,
+    )
+
+
+def _apply_rotation(rot, vec, vec_dim):
+    """Apply rot (..., 3, 3) to vec, whose components lie along axis vec_dim."""
+    vec = np.asarray(vec, dtype=float)
+    if vec.ndim == 1:                       # single vector, shape (3,)
+        out = np.einsum("...ij,j->...i", rot, vec)
+        return np.moveaxis(out, -1, vec_dim) if out.ndim > 1 else out
+    v = np.moveaxis(vec, vec_dim, -1)       # components to the last axis
+    out = np.einsum("...ij,...j->...i", rot, v)
+    return np.moveaxis(out, -1, vec_dim)
+
+
+def cart2cyl(vec_cart, r0, phi0, vec_dim=0):
+    rot = _rotation_cart_to_cyl(phi0)
+    return _apply_rotation(rot, vec_cart, vec_dim)
+
+
 def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
-    """
-    Converts a vector from cylindrical to Cartesian coordinates.
-
-    Parameters
-    ----------
-    vec_cyl : array_like
-        The vector in cylindrical coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.    
-    r0 : float
-        The radial distance from the origin to the point of interest in cylindrical coordinates.
-    phi0 : float or array_like
-        The azimuthal angle(s) in radians from the x-axis to the point(s) of interest.
-        For multiple vectors, provide either one angle or one angle per vector.
-        For a single vector, an angle array produces one output vector per angle.
-    vec_dim : int, optional 
-            The dimension along which the vector is defined. If vec_dim=0, the vector is defined along the first axis (i.e., shape (3, N)). If vec_dim=1, the vector is defined along the second axis (i.e., shape (N, 3)). Default is 0.
-    Returns 
-    -------
-    vec_cart : ndarray
-        The vector in Cartesian coordinates. Either a 1D array of shape (3,) or a 2D array of shape (3, N) or (N, 3) where N is the number of vectors.
-    """
-    rot_matrix = np.array([[np.cos(phi0), -np.sin(phi0), np.zeros_like(phi0)],
-                            [np.sin(phi0), np.cos(phi0), np.zeros_like(phi0)],
-                            [np.zeros_like(phi0), np.zeros_like(phi0), np.ones_like(phi0)]])
-    match vec_dim:
-        case 0:
-            vec_cart = np.stack([np.linalg.matmul(rot_matrix[:, :, i], vec_cyl[:, i])
-                                  for i in range(vec_cart.shape[1])],
-                                axis = 1)
-        case 1:
-            vec_cart = np.stack([np.linalg.matmul(vec_cyl[i, :], rot_matrix[:, :, i].T)
-                                  for i in range(vec_cart.shape[0])],
-                                axis = 0)
-    return vec_cart
-
+    rot = np.swapaxes(_rotation_cart_to_cyl(phi0), -1, -2)   # inverse = transpose
+    return _apply_rotation(rot, vec_cyl, vec_dim)
+##################################################################################
 ## OFF-CENTRE STATION POSITION ##
 def station_position(r_station, phi_station, r_shift, phi_shift, z_shift):
     """
