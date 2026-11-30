@@ -40,12 +40,12 @@ PAIRS_90DEG = [
 ### CART2CYL ###
 def test_cart2cyl():
     vec_cart = np.array([2.0, -3.0, 4.0])
-    vec_cyl = cart2cyl(vec_cart, r0=1.0, phi0=PHI0)
+    vec_cyl = cart2cyl(vec_cart, phi0=PHI0)
     np.testing.assert_allclose(vec_cyl, [-3.0, -2.0, 4.0], atol=1e-12)
 
 @pytest.mark.parametrize(("vec_cart", "vec_cyl", "vec_dim"), PAIRS_90DEG)
 def test_cart2cyl_multiple_vectors(vec_cart, vec_cyl, vec_dim):
-    result = cart2cyl(vec_cart, r0=1.0, phi0=PHI0, vec_dim=vec_dim)
+    result = cart2cyl(vec_cart, phi0=PHI0, vec_dim=vec_dim)
     np.testing.assert_allclose(result, vec_cyl, atol=1e-12)
 
 @pytest.mark.parametrize("vec_dim", [0, 1])
@@ -57,19 +57,19 @@ def test_cart2cyl_per_vector_angles(vec_dim):
         vec_cart = vec_cart.T
         expected = expected.T
 
-    result = cart2cyl(vec_cart, r0=1.0, phi0=phi0, vec_dim=vec_dim)
+    result = cart2cyl(vec_cart, phi0=phi0, vec_dim=vec_dim)
 
     np.testing.assert_allclose(result, expected, atol=1e-12)
 
 ### CYL2CART ### 
 def test_cyl2cart():
     vec_cyl = np.array([2.0, -3.0, 4.0])
-    vec_cart = cyl2cart(vec_cyl, r0=1.0, phi0=PHI0)
+    vec_cart = cyl2cart(vec_cyl, phi0=PHI0)
     np.testing.assert_allclose(vec_cart, [3.0, 2.0, 4.0], atol=1e-12)
     
 @pytest.mark.parametrize(("vec_cart", "vec_cyl", "vec_dim"), PAIRS_90DEG)
 def test_cyl2cart_multiple_vectors(vec_cart, vec_cyl, vec_dim):
-    result = cyl2cart(vec_cyl, r0=1.0, phi0=PHI0, vec_dim=vec_dim)
+    result = cyl2cart(vec_cyl, phi0=PHI0, vec_dim=vec_dim)
     np.testing.assert_allclose(result, vec_cart, atol=1e-12)
 
 @pytest.mark.parametrize("vec_dim", [0, 1])
@@ -81,7 +81,7 @@ def test_cyl2cart_per_vector_angles(vec_dim):
         vec_cyl = vec_cyl.T
         expected = expected.T
 
-    result = cyl2cart(vec_cyl, r0=1.0, phi0=phi0, vec_dim=vec_dim)
+    result = cyl2cart(vec_cyl, phi0=phi0, vec_dim=vec_dim)
 
     np.testing.assert_allclose(result, expected, atol=1e-12)
 
@@ -89,7 +89,7 @@ def test_angle_array_broadcasts_single_vector():
     vec_cart = np.array([1., 0., 2.])
     phi0 = np.array([0., np.pi / 2])
 
-    result = cart2cyl(vec_cart, r0=1.0, phi0=phi0)
+    result = cart2cyl(vec_cart, phi0=phi0)
 
     np.testing.assert_allclose(result, [[1., 0.], [0., -1.], [2., 2.]], atol=1e-12)
 
@@ -97,9 +97,9 @@ def test_angle_array_broadcasts_single_vector():
 @pytest.mark.parametrize("phi0", [0.0, 0.3, np.pi / 2, np.pi, 4.0])
 def test_cyl2cart_unit_vectors(phi0):
     """r-hat and phi-hat must map to their textbook Cartesian forms."""
-    r_hat = cyl2cart(np.array([1.0, 0.0, 0.0]), r0=1.0, phi0=phi0)
-    phi_hat = cyl2cart(np.array([0.0, 1.0, 0.0]), r0=1.0, phi0=phi0)
-    z_hat = cyl2cart(np.array([0.0, 0.0, 1.0]), r0=1.0, phi0=phi0)
+    r_hat = cyl2cart(np.array([1.0, 0.0, 0.0]), phi0=phi0)
+    phi_hat = cyl2cart(np.array([0.0, 1.0, 0.0]), phi0=phi0)
+    z_hat = cyl2cart(np.array([0.0, 0.0, 1.0]), phi0=phi0)
 
     np.testing.assert_allclose(r_hat, [np.cos(phi0), np.sin(phi0), 0], atol=1e-12)
     np.testing.assert_allclose(phi_hat, [-np.sin(phi0), np.cos(phi0), 0], atol=1e-12)
@@ -110,10 +110,42 @@ def test_cart_cyl_conversions_are_inverses():
     vec_cart = np.array([2.0, -3.0, 4.0])
     phi0 = 0.37
 
-    vec_cyl = cart2cyl(vec_cart, r0=1.0, phi0=phi0)
-    round_trip = cyl2cart(vec_cyl, r0=1.0, phi0=phi0)
+    vec_cyl = cart2cyl(vec_cart, phi0=phi0)
+    round_trip = cyl2cart(vec_cyl, phi0=phi0)
 
     np.testing.assert_allclose(round_trip, vec_cart, atol=1e-12)
+
+## NEW CHECKS FOR CYL2CART AND CART2CYL AFTER UPDATE WITH CLAUDE TO WORK
+# # FOR BOTH SCALAR AND MULTIPLE PHI, AS WELL AS ONE OR MORE VECTORS
+@pytest.mark.parametrize("func", [cart2cyl, cyl2cart])
+@pytest.mark.parametrize("vec_dim", [0, 1])
+def test_array_phi_matches_scalar_loop(func, vec_dim):
+    rng = np.random.default_rng(0)
+    n = 7
+    vecs = rng.normal(size=(3, n))
+    phis = rng.uniform(0, 2 * np.pi, n)
+    inp = vecs if vec_dim == 0 else vecs.T
+
+    result = func(inp, r0=1.0, phi0=phis, vec_dim=vec_dim)
+
+    expected = np.stack([func(vecs[:, i], 1.0, phis[i]) for i in range(n)], axis=vec_dim)
+    np.testing.assert_allclose(result, expected, atol=1e-12)
+
+
+@pytest.mark.parametrize("vec_dim", [0, 1])
+def test_single_vector_many_angles(vec_dim):
+    phis = np.linspace(0, 2 * np.pi, 9)
+    result = cyl2cart(np.array([1.0, 0.0, 0.0]), r0=1.0, phi0=phis, vec_dim=vec_dim)
+    expected = np.array([np.cos(phis), np.sin(phis), np.zeros_like(phis)])   # r-hat
+    np.testing.assert_allclose(result, expected if vec_dim == 0 else expected.T, atol=1e-12)
+
+
+def test_square_input_follows_vec_dim():
+    v = np.arange(9.0).reshape(3, 3)
+    a = cart2cyl(v, 1.0, 0.4, vec_dim=0)
+    b = cart2cyl(v.T, 1.0, 0.4, vec_dim=1)
+    np.testing.assert_allclose(a, b.T, atol=1e-12)
+################################################################
 
 ## CHECK STATION POSITION CALCUALTIONS ##
 def test_station_position_is_on_circle_about_shifted_centre():

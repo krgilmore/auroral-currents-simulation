@@ -161,15 +161,16 @@ def _apply_rotation(rot, vec, vec_dim):
     return np.moveaxis(out, -1, vec_dim)
 
 
-def cart2cyl(vec_cart, r0, phi0, vec_dim=0):
+def cart2cyl(vec_cart, phi0, vec_dim=0):
     rot = _rotation_cart_to_cyl(phi0)
     return _apply_rotation(rot, vec_cart, vec_dim)
 
 
-def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
+def cyl2cart(vec_cyl, phi0, vec_dim=0):
     rot = np.swapaxes(_rotation_cart_to_cyl(phi0), -1, -2)   # inverse = transpose
     return _apply_rotation(rot, vec_cyl, vec_dim)
 ##################################################################################
+
 ## OFF-CENTRE STATION POSITION ##
 def station_position(r_station, phi_station, r_shift, phi_shift, z_shift):
     """
