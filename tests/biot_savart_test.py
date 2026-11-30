@@ -3,6 +3,7 @@ import numpy as np
 import scipy as sp
 from scipy.integrate import quad
 import geomag_model.biot_savart as bsav
+import geomag_model.currents as currents
 import pytest
 
 # PARAMETERS #
@@ -188,3 +189,20 @@ def test_closed_loop_inside_ampere():
     B = bsav.biot_savart(Idl, obs - src).sum(axis=1)
     By = -sp.constants.mu_0 * I / (2 * np.pi * rho)   # encloses the downward inner wire
     np.testing.assert_allclose(B, [0, By, 0], rtol=1e-3, atol=1e-3 * abs(By))
+
+### NEW TESTS FOR CODE WRITTEN BY CLAUDE TO INCLUDE POLAR CAP AND SIGN FLIP AT MIDDAY / MIDNIGHT ###
+## TEST SHEET BUILDER AGAINST EXACT ANSWER ##
+@pytest.mark.parametrize("z", [0.3, 0.6])
+def test_cap_sheet_exact_on_axis(field, unit, z):
+    a = 1.0
+    B = bsav.total_B([bsav.sheet_elements(field, 0, a, 0.0, M=200, N=360)], [0, 0, z])
+    mag = sp.constants.mu_0 / 2 * (1 - z / np.hypot(a, z))
+    np.testing.assert_allclose(B, mag * np.array(unit), rtol=1e-3, atol=1e-6 * mag)
+
+### SYMMETRY CHECK ON FULL SYSTEM ###
+@pytest.mark.parametrize("obs", [(0.0, 0.0, -0.4), (0.8, 0.0, -0.4), (-1.2, 0.0, 0.3)])
+def test_meridian_symmetry(obs):
+    hall = bsav.total_B(currents.hall_system(R1, R2, 0.0, K, N=72, M=20), obs)
+    ped = bsav.total_B(currents.pedersen_system(R1, R2, 0.0, 1.0, K, 0.7, N=72, M=20, Mz=20), obs)
+    np.testing.assert_allclose([hall[0], hall[2]], 0, atol=1e-9 * np.linalg.norm(hall))
+    np.testing.assert_allclose(ped[1], 0, atol=1e-9 * np.linalg.norm(ped))
