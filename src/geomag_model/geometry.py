@@ -85,9 +85,11 @@ def cart2cyl(vec_cart, r0, phi0, vec_dim=0):
                             [np.zeros_like(phi0), np.zeros_like(phi0), np.ones_like(phi0)]])
     match vec_dim:
         case 0:
-            vec_cyl = np.linalg.matmul(rot_matrix, vec_cart)
+            vec_cyl = np.stack([np.linalg.matmul(rot_matrix[:, :, i], vec_cart[:, i]) for i in range(vec_cart.shape[1])],
+                                axis = 1)
         case 1:
-            vec_cyl = np.linalg.matmul(vec_cart, rot_matrix.T)
+            vec_cyl = np.stack([np.linalg.matmul(vec_cart[i, :], rot_matrix[:, :, i].T) for i in range(vec_cart.shape[0])],
+                                axis = 0)
     return vec_cyl
 
 ###  CYLINDRICAL TO CARTESIAN  ###
@@ -117,9 +119,13 @@ def cyl2cart(vec_cyl, r0, phi0, vec_dim=0):
                             [np.zeros_like(phi0), np.zeros_like(phi0), np.ones_like(phi0)]])
     match vec_dim:
         case 0:
-            vec_cart = np.linalg.matmul(rot_matrix, vec_cyl)
+            vec_cart = np.stack([np.linalg.matmul(rot_matrix[:, :, i], vec_cyl[:, i])
+                                  for i in range(vec_cart.shape[1])],
+                                axis = 1)
         case 1:
-            vec_cart = np.linalg.matmul(vec_cyl, rot_matrix.T)
+            vec_cart = np.stack([np.linalg.matmul(vec_cyl[i, :], rot_matrix[:, :, i].T)
+                                  for i in range(vec_cart.shape[0])],
+                                axis = 0)
     return vec_cart
 
 ## OFF-CENTRE STATION POSITION ##
