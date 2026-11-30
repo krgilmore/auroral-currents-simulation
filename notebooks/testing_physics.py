@@ -123,7 +123,7 @@ def plot_overview(mlt, obs_xyz, dB, R1, R2, labels=("B_x", "B_y", "B_z")):
     dB      : (3, N) perturbation in tesla; converted to nT here
     """
     fig = plt.figure(figsize=(12, 6), constrained_layout=True)
-    gs = fig.add_gridspec(3, 2, width_ratios=[1.3, 1])
+    gs = fig.add_gridspec(3, 2, width_ratios=[1.3, 1]) ## rows, columns
 
     # left: one big axis spanning all three rows
     ax_map = fig.add_subplot(gs[:, 0])
@@ -146,6 +146,7 @@ def plot_overview(mlt, obs_xyz, dB, R1, R2, labels=("B_x", "B_y", "B_z")):
     fig.colorbar(sc, ax=ax_map, label="MLT (h)", shrink=0.8)
 
     # --- right panels ---
+    ## DAILY VARIATION ##
     for ax, series, label in zip(ax_b, dB, labels):
         ax.plot(mlt, series * 1e9)                       # T -> nT
         ax.set_ylabel(f"Δ{label} (nT)")
@@ -153,13 +154,23 @@ def plot_overview(mlt, obs_xyz, dB, R1, R2, labels=("B_x", "B_y", "B_z")):
         ax.grid(alpha=0.3)
     for ax in ax_b[:-1]:
         ax.tick_params(labelbottom=False)                # hide x labels except bottom
-    ax_b[-1].set_xlabel("MLT (h)")
-
+    # ax_b[]
+    ax_b[0].set_xlabel("MLT (h)")
+    
+    # POWER SPECTRAL DENSITY ##
+    # tRes = (86400) / len(dB)
+    # delB_extarr = np.tile(delB_st[c_pos], (365, 1)) # np.array(365*delB_st[c_pos])
+    # X_f = sp.fft.fftshift(sp.fft.fft(delB_extarr-np.mean(delB_extarr), axis=0))
+    # fr = sp.fft.fftshift(sp.fft.fftfreq(len(delB_extarr), 60))  # frequency values
+    # days_posn = np.searchsorted(fr, day_lines)
+    # # x_fr = sp.fft.fftshift(sp.fft.fftfreq(600))#, 1)
+    # PSD = abs(X_f)**2
+    
     return fig, ax_map, ax_b
 
 # %% test results from rotating station
 N = 96
-phi_15min = np.linspace(0, 2 * np.pi, N)
+phi_15min = np.linspace(0, 2 * np.pi, N, endpoint=False)
 
 ## AURORAL OVAL AND CURRENT DEFINITIONS
 R_in = 1.0
@@ -175,7 +186,7 @@ Idl, src = bsav.closed_loop(R_in, R_out, h, L, curI, N, N)
 ## SHIFTED STATION DESCRIPTION ##
 phi_shift = 0.0
 R_st = [0.1, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 5.0, 10.0]
-delR = 0.5
+delR = 0.25
 
 for curR_st in R_st:
     pos_station = station_position(curR_st, phi_15min, delR, phi_shift, 0.0)
