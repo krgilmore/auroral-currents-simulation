@@ -127,3 +127,31 @@ def j_birkeland(phi_mlt, j0, location, midpoint, duration):
                 j_b[midpoint:midpoint+int(0.5*duration)] = -j0
 
     return j_b
+
+### NEW CURRENT DENSITY FUNCTIONS FROM CLAUDE ###
+# INCLUDES POLAR CAP CURRENTS AND MODIFICATION TO THE AURORAL CURRENTS TO INCLUDE SIGN FLIP #
+
+# --- sheet current fields (K_R, K_phi) in A/m -------------------------------
+def hall_cap_field(R, phi, K_H):
+    """Uniform flow noon -> midnight (-x) in the polar cap."""
+    return -K_H * np.cos(phi) + 0 * R, K_H * np.sin(phi) + 0 * R
+
+def hall_oval_field(R, phi, K_H, R1, R2):
+    """Return flow from Psi = -K_H R1 sin(phi) (R2-R)/(R2-R1). Divergence-free."""
+    g = (R2 - R) / (R2 - R1)
+    return (-K_H * R1 * np.cos(phi) * g / R,
+            -K_H * R1 * np.sin(phi) / (R2 - R1) + 0 * R)
+
+def pedersen_cap_field(R, phi, K_P):
+    """Uniform flow dawn -> dusk (+y) in the polar cap."""
+    return K_P * np.sin(phi) + 0 * R, K_P * np.cos(phi) + 0 * R
+
+def pedersen_oval_field(R, phi, K_P, R1, eta):
+    """Radial flow with R*K_R independent of R (divergence-free)."""
+    return eta * K_P * R1 * np.sin(phi) / R, np.zeros_like(R * phi)
+
+def birkeland_currents(R1, K_P, eta, N):
+    """Wire currents (A, + = up) at R1 and R2, one per azimuth, from flux balance."""
+    phi = np.linspace(0, 2 * np.pi, N, endpoint=False)
+    f = K_P * R1 * np.sin(phi) * (2 * np.pi / N)
+    return (1 - eta) * f, eta * f
