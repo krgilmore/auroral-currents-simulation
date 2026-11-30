@@ -207,7 +207,7 @@ def test_cap_sheet_exact_on_axis(field, unit, z):
 ### SYMMETRY CHECK ON FULL SYSTEM ###
 @pytest.mark.parametrize("obs", [(0.0, 0.0, -0.4), (0.8, 0.0, -0.4), (-1.2, 0.0, 0.3)])
 def test_meridian_symmetry(obs):
-    hall = bsav.total_B(currents.hall_system(R1, R2, 0.0, K, N=72, M=20), obs)
-    ped = bsav.total_B(currents.pedersen_system(R1, R2, 0.0, 1.0, K, 0.7, N=72, M=20, Mz=20), obs)
+    hall = bsav.total_B(bsav.hall_system(R1, R2, 0.0, K, N=72, M=20), obs)
+    ped = bsav.total_B(bsav.pedersen_system(R1, R2, 0.0, 1.0, K, 0.7, N=72, M=20, Mz=20), obs)
     np.testing.assert_allclose([hall[0], hall[2]], 0, atol=1e-9 * np.linalg.norm(hall))
     np.testing.assert_allclose(ped[1], 0, atol=1e-9 * np.linalg.norm(ped))
