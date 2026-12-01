@@ -213,6 +213,8 @@ def perc_aurora(r_st, r_in, r_out):
     ----------
     r_st : array
         The radial distance of the station across the stations path.
+          --> Important! Need to pass the distance!! not the station position.
+          TODO: incorporate check to see if vector  -- then get norm for r, or just list of r values.
     r_in : float
         The inner radial distance of the auroral oval.
     r_out : float
@@ -228,5 +230,6 @@ def perc_aurora(r_st, r_in, r_out):
     elif np.all(r_st > np.full_like(r_st, r_out)):
         return "Outside auroral oval"
     else:
-        perc = sum(np.logical_and(r_st >= r_in, r_st <= r_out)) / len(r_st) * 100
+        perc = sum(np.logical_and(r_st >= np.full_like(r_st, r_in),
+                                  r_st <= np.full_like(r_st, r_out))) / len(r_st) * 100
         return f"Within auroral oval: {perc:.2f}%"
