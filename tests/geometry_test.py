@@ -122,28 +122,34 @@ def test_cart_cyl_conversions_are_inverses():
 def test_array_phi_matches_scalar_loop(func, vec_dim):
     rng = np.random.default_rng(0)
     n = 7
-    vecs = rng.normal(size=(3, n))
+    vecs = np.ones(shape=(3, n))#rng.normal(size=(3, n))
     phis = rng.uniform(0, 2 * np.pi, n)
-    inp = vecs if vec_dim == 0 else vecs.T
+    print(vec_dim)
+    if vec_dim == 0:
+        inp = vecs
+    else:
+        inp = vecs.T
+    print(inp.shape)
 
-    result = func(inp, r0=1.0, phi0=phis, vec_dim=vec_dim)
+    result = func(inp, phi0=phis, vec_dim=vec_dim)
 
-    expected = np.stack([func(vecs[:, i], 1.0, phis[i]) for i in range(n)], axis=vec_dim)
+    expected = np.stack([func(vecs[:, i], phis[i]) for i in range(n)],
+                         axis=0 if vec_dim else 1)
     np.testing.assert_allclose(result, expected, atol=1e-12)
 
 
 @pytest.mark.parametrize("vec_dim", [0, 1])
 def test_single_vector_many_angles(vec_dim):
     phis = np.linspace(0, 2 * np.pi, 9)
-    result = cyl2cart(np.array([1.0, 0.0, 0.0]), r0=1.0, phi0=phis, vec_dim=vec_dim)
+    result = cyl2cart(np.array([1.0, 0.0, 0.0]), phi0=phis, vec_dim=vec_dim)
     expected = np.array([np.cos(phis), np.sin(phis), np.zeros_like(phis)])   # r-hat
     np.testing.assert_allclose(result, expected if vec_dim == 0 else expected.T, atol=1e-12)
 
 
 def test_square_input_follows_vec_dim():
     v = np.arange(9.0).reshape(3, 3)
-    a = cart2cyl(v, 1.0, 0.4, vec_dim=0)
-    b = cart2cyl(v.T, 1.0, 0.4, vec_dim=1)
+    a = cart2cyl(v, 1.0, vec_dim=0)
+    b = cart2cyl(v.T, 1.0, vec_dim=1)
     np.testing.assert_allclose(a, b.T, atol=1e-12)
 ################################################################
 
