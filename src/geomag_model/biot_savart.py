@@ -170,12 +170,12 @@ def birkeland_elements_upd(R_edge, z0, z1, I_phi, Mz):
 
 # --- assembly -------------------------------------------------------------------
 def hall_system(R1, R2, h, K_H, N, M):
-    return [sheet_elements(lambda R, p: currents.hall_cap_field(R, p, K_H), 0, R1, h, M, N),
-            sheet_elements(lambda R, p: currents.hall_oval_field(R, p, K_H, R1, R2), R1, R2, h, M, N)]
+    return [sheet_elements(lambda R, p: currents.hall_cap_field(R, p, -0.1*K_H), 0, R1, h, M, N), # polar cap 0.1 of auroral
+            sheet_elements(lambda R, p: currents.hall_oval_field(R, p, -K_H, R1, R2), R1, R2, h, M, N)]
 
 def pedersen_system(R1, R2, h, L, K_P, eta, N, M, Mz):
-    cap = lambda R, p: currents.pedersen_cap_field(R, p, K_P)
-    oval = lambda R, p: currents.pedersen_oval_field(R, p, K_P, R1, eta)
+    cap = lambda R, p: currents.pedersen_cap_field(R, p, 0.1*K_P) # polar cap 0.1 of auroral
+    oval = lambda R, p: currents.pedersen_oval_field(R, p, -K_P, R1, eta)
     I1, I2 = currents.birkeland_currents(R1, K_P, eta, N)
     return [sheet_elements(cap, 0, R1, h, M, N),
             sheet_elements(oval, R1, R2, h, M, N),

@@ -168,14 +168,14 @@ fig, axs = plt.subplots(1, 2, figsize=(13, 6), constrained_layout=True)
 
 s1 = plot_current_map(
     axs[0],
-    lambda R, p: currents.hall_cap_field(R, p, K_H),
-    lambda R, p: currents.hall_oval_field(R, p, K_H, R1, R2),
+    lambda R, p: currents.hall_cap_field(R, p, -0.1*K_H),  ## field is 10% strength of auroral
+    lambda R, p: currents.hall_oval_field(R, p, -K_H, R1, R2),
     R1, R2, "Hall currents",
 )
 s2 = plot_current_map(
     axs[1],
-    lambda R, p: currents.pedersen_cap_field(R, p, K_P),
-    lambda R, p: currents.pedersen_oval_field(R, p, K_P, R1, eta),
+    lambda R, p: currents.pedersen_cap_field(R, p, 0.1*K_P), ## field is 10% strength of auroral
+    lambda R, p: currents.pedersen_oval_field(R, p, -K_P, R1, eta),
     R1, R2, "Pedersen currents + FACs",
 )
 I1, I2 = currents.birkeland_currents(R1, K_P, eta, 72)
