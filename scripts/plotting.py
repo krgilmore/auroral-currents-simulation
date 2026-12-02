@@ -10,6 +10,29 @@ import geomag_model.currents as currents
 import geomag_model.geometry as geometry
 
 # PARAMETERS #
+R_RING = 1.0 ## radius of ring current
+H_RING = 1.0 ## height shift of current
+
+## AURORAL OVAL AND CURRENT DEFINITIONS
+R_IN = 1.0
+R_OUT = 2.0
+H = 1.0
+L = 100.0
+CURI = 1.0
+N_LRES = 48
+ETA = 0.1
+
+PHI_SHIFT = np.pi
+R_ST = [0.1, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 5.0, 10.0]
+DELR = 0.25
+
+## FROM CLAUDE TO TEST FUNCTIONS ##
+# --- geometry (SI units) ---
+h = 110e3                  # ionospheric current sheet height above the ground (m)
+L = 1.0e6                  # top of the Birkeland wires: a modelling choice, check its effect
+R1, R2 = 1.0e6, 1.5e6      # polar cap edge and oval outer edge (m)
+K_H, K_P, eta = 1.0, 1.0, 0.7   # sheet current scales (A/m) and Pedersen split: placeholders
+
 
 # FUNCTIONS # -- NOTE: MOST OF THIS CODE IS WRITEN WITH/ BY CLAUDE
 def plot_overview(mlt, obs_xyz, db, r_in, r_out, labels=("B_x", "B_y", "B_z")):
@@ -128,4 +151,52 @@ def plot_elements_3d(parts, max_arrows=400, length=None):
     ax.set_xlabel("x"); ax.set_ylabel("y"); ax.set_zlabel("z")
     return fig, ax
 
-# RUNABLE CODE #
+def mlt_to_phi(mlt):
+    """phi = 0 at noon, +pi/2 at dusk (18 MLT)."""
+    return (np.asarray(mlt, float) - 12.0) * np.pi / 12.0
+
+############### RUNABLE CODE ###########################
+# %% Set up
+# --- station path: 24 h of MLT, one point every 15 min, ground at z = 0 ---
+mlt = np.arange(96) / 4.0
+phi_st = mlt_to_phi(mlt)
+obs = geometry.station_position(r_station=1.2e6, phi_station=phi_st,
+                       r_shift=0.0, phi_shift=0.0, z_shift=0.0)
+
+# %% View from above map of esp. Hall and Pedersen currents
+fig, axs = plt.subplots(1, 2, figsize=(13, 6), constrained_layout=True)
+
+s1 = plot_current_map(
+    axs[0],
+    lambda R, p: currents.hall_cap_field(R, p, K_H),
+    lambda R, p: currents.hall_oval_field(R, p, K_H, R1, R2),
+    R1, R2, "Hall currents",
+)
+s2 = plot_current_map(
+    axs[1],
+    lambda R, p: currents.pedersen_cap_field(R, p, K_P),
+    lambda R, p: currents.pedersen_oval_field(R, p, K_P, R1, eta),
+    R1, R2, "Pedersen currents + FACs",
+)
+I1, I2 = currents.birkeland_currents(R1, K_P, eta, 72)
+add_birkeland(axs[1], R1, R2, I1, I2)
+
+for ax in axs:
+    ax.plot(obs[0], obs[1], "r:", lw=1.5)           # station path
+fig.colorbar(s1.lines, ax=axs[0], label="|K| (A/m)", shrink=0.7)
+fig.colorbar(s2.lines, ax=axs[1], label="|K| (A/m)", shrink=0.7)
+plt.show()
+
+# %% 3D version and info that is going into Biot-Savart fct
+fig, ax = plot_elements_3d(bsav.pedersen_system(R1, R2, h, L, K_P, eta, 72, 12, 12),
+                           length=0.08 * R2)
+
+# %% Visualisation of the FAC currents
+phi = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+mlt_axis = (phi / np.pi * 12 + 12) % 24
+order = np.argsort(mlt_axis)
+fig, ax = plt.subplots()
+ax.plot(mlt_axis[order], I1[order], label="R1 (inner edge)")
+ax.plot(mlt_axis[order], I2[order], label="R2 (outer edge)")
+ax.axhline(0, color="k", lw=0.5)
+ax.set_xlabel("MLT (h)"); ax.set_ylabel("wire current (A, + = up)"); ax.legend()
