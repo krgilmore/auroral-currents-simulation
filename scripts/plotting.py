@@ -179,7 +179,7 @@ s2 = plot_current_map(
     R1, R2, "Pedersen currents + FACs",
 )
 I1, I2 = currents.birkeland_currents(R1, K_P, eta, 72)
-add_birkeland(axs[1], R1, R2, I1, I2)
+add_birkeland(axs[1], R1, R2, -I1, I2)
 
 for ax in axs:
     ax.plot(obs[0], obs[1], "r:", lw=1.5)           # station path

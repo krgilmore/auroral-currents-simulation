@@ -328,6 +328,7 @@ parts = bsav.hall_system(R1, R2, h, K_H, N, M) + bsav.pedersen_system(
 
 R_ST_REAL = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
 labels_nez = ("$B_N$", "$B_E$", "$B_Z$")
+# %%
 for curR_st in R_ST_REAL:
     
     obs = geometry.station_position(r_station=curR_st*1.0e6, phi_station=phi_st,
