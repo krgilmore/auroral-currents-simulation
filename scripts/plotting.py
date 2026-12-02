@@ -19,12 +19,15 @@ R_OUT = 2.0
 H = 1.0
 L = 100.0
 CURI = 1.0
+N = 96
 N_LRES = 48
 ETA = 0.1
 
 PHI_SHIFT = np.pi
 R_ST = [0.1, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 5.0, 10.0]
 DELR = 0.25
+
+phi_15min = np.linspace(0, 2 * np.pi, N, endpoint=False)
 
 ## FROM CLAUDE TO TEST FUNCTIONS ##
 # --- geometry (SI units) ---
@@ -92,7 +95,7 @@ def plot_overview(mlt, obs_xyz, db, r_in, r_out, labels=("B_x", "B_y", "B_z")):
         days_posn = np.searchsorted(fr, day_lines)
         # x_fr = sp.fft.fftshift(sp.fft.fftfreq(600))#, 1)
         PSD = abs(X_f)**2
-        ax_psd.semilogy(period_lines[:], PSD[days_posn[:], 0], "-xr")
+        ax_psd.semilogy(PSD[:, 0]) #period_lines[:], PSD[days_posn[:], 0], "-xr")
         ax_psd.set_xlabel("Period (h)")
         ax_psd.set_ylabel("PSD (nT^2/Hz)")
 
@@ -155,6 +158,20 @@ def mlt_to_phi(mlt):
     """phi = 0 at noon, +pi/2 at dusk (18 MLT)."""
     return (np.asarray(mlt, float) - 12.0) * np.pi / 12.0
 
+def delta_B_along_path(obs_xyz, parts):
+    """B (T) at each observer position, from a list of (Idl, source) pairs.
+
+    obs_xyz : (3, K) station positions (m)
+    returns : (3, K) Cartesian components (B_x, B_y, B_z)
+    """
+    Idl = np.concatenate([p[0] for p in parts], axis=1)   # concatenate once
+    src = np.concatenate([p[1] for p in parts], axis=1)
+    B = np.empty(obs_xyz.shape)
+    for k in range(obs_xyz.shape[1]):
+        r = obs_xyz[:, k : k + 1] - src                    # source -> station
+        B[:, k] = bsav.biot_savart(Idl, r).sum(axis=1)
+    return B
+
 ############### RUNABLE CODE ###########################
 # %% Set up
 # --- station path: 24 h of MLT, one point every 15 min, ground at z = 0 ---
@@ -200,3 +217,64 @@ ax.plot(mlt_axis[order], I1[order], label="R1 (inner edge)")
 ax.plot(mlt_axis[order], I2[order], label="R2 (outer edge)")
 ax.axhline(0, color="k", lw=0.5)
 ax.set_xlabel("MLT (h)"); ax.set_ylabel("wire current (A, + = up)"); ax.legend()
+
+# %% Visualisation of the generated delta B
+for curR_st in R_ST[2:5]:
+    pos_st_test = geometry.station_position(curR_st, phi_15min, DELR, PHI_SHIFT, 0.0)
+    ## CALCULATINON OF MAGNETIC FIELD PERTUBATION ##
+    db_approx = np.empty_like(pos_st_test)
+    for c_pos in range(N):
+        full_syst = (bsav.hall_system(R_IN, R_OUT, H, K_H, N, N_LRES) +
+                     bsav.pedersen_system(R_IN, R_OUT, H, L, K_P, eta, N, N_LRES, N_LRES))
+        # full_syst.extend(bsav.pedersen_system(R_IN, R_OUT, H, L, CURI, ETA, N, N_LRES, N_LRES))
+        db_approx[:, c_pos] = bsav.total_B(full_syst, #bsav.hall_system(R_IN, R_OUT, H, CURI, N, N_LRES),#,
+                                   # bsav.pedersen_system(R_IN, R_OUT, H, L, CURI, ETA, N, N_LRES, N_LRES)],
+                                  pos_st_test[:,0])
+
+    ## PLOT OF RESULTING MAGNETIC PERTUBATION + AURORAL OVAL + STATION PATH ##
+
+    fig, ax_map, ax_b = plot_overview((24 / (2 * np.pi))*phi_15min,
+                                      pos_st_test, db_approx, r_in = R_IN, r_out = R_OUT)
+    aur_label = geometry.perc_aurora(np.linalg.norm(pos_st_test, axis=0),
+                                     R_IN, R_OUT)
+    ax_map.set_title(f"{aur_label}, R_shift:{curR_st}")
+    plt.show()
+    
+# %% delta b in nez coordinates -- using parameters from Claude
+# --- geometry (SI units) ---
+h = 110e3                  # ionospheric current sheet height above the ground (m)
+L = 1.0e6                  # top of the Birkeland wires: a modelling choice, check its effect
+R1, R2 = 1.0e6, 1.5e6      # polar cap edge and oval outer edge (m)
+K_H, K_P, eta = 1.0, 2.0, 0.7   # sheet current scales (A/m) and Pedersen split: placeholders
+
+r_shift_st = 1.0e5
+phi_shift_st = np.pi
+# --- station path: 24 h of MLT, one point every 15 min, ground at z = 0 ---
+phi_st = phi_15min
+
+# --- current system ---
+N, M, Mz = 360, 100, 100   # see the resolution note below
+parts = bsav.hall_system(R1, R2, h, K_H, N, M) + bsav.pedersen_system(
+    R1, R2, h, L, K_P, eta, N, M, Mz
+)
+
+R_ST_REAL = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
+labels_nez = ("$B_N$", "$B_E$", "$B_Z$")
+## %%
+for curR_st in R_ST_REAL:
+    
+    obs = geometry.station_position(r_station=curR_st*1.0e6, phi_station=phi_st,
+                           r_shift=r_shift_st, phi_shift=phi_shift_st, z_shift=0.0)
+    # --- field ---
+    B_cart = delta_B_along_path(obs, parts)               # (3, 96), tesla
+    
+    # --- rotate into the station's local frame ---
+    B_cyl = geometry.cart2cyl(B_cart, phi0=phi_st, vec_dim=0)   # (B_r, B_phi, B_z)
+    dB_north, dB_east, dB_down = -B_cyl[0], B_cyl[1], -B_cyl[2]
+    dB_nT = 1e9 * np.array([dB_north, dB_east, dB_down])
+    
+    fig, ax_map, ax_b = plot_overview((24 / (2 * np.pi))*phi_15min,
+                                      obs, dB_nT, r_in = R1, r_out = R2, labels = labels_nez)
+    aur_label = geometry.perc_aurora(np.linalg.norm(obs, axis=0),
+                                     R1, R2)
+    ax_map.set_title(f"{aur_label}, R_shift:{curR_st}")

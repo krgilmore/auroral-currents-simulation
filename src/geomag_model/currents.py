@@ -139,8 +139,11 @@ def hall_cap_field(R, phi, K_H):
 def hall_oval_field(R, phi, K_H, R1, R2):
     """Return flow from Psi = -K_H R1 sin(phi) (R2-R)/(R2-R1). Divergence-free."""
     g = (R2 - R) / (R2 - R1)
-    return (-K_H * R1 * np.cos(phi) * g / R,
+    j_hall_smooth = (-K_H * R1 * np.cos(phi) * g / R,
             -K_H * R1 * np.sin(phi) / (R2 - R1) + 0 * R)
+    j_hall_flip = (-K_H * R1 * np.sign(np.cos(phi)) * g / R,
+            -K_H * R1 * np.sign(np.sin(phi)) / (R2 - R1) + 0 * R)
+    return j_hall_flip
 
 def pedersen_cap_field(R, phi, K_P):
     """Uniform flow dawn -> dusk (+y) in the polar cap."""
@@ -148,7 +151,9 @@ def pedersen_cap_field(R, phi, K_P):
 
 def pedersen_oval_field(R, phi, K_P, R1, eta):
     """Radial flow with R*K_R independent of R (divergence-free)."""
-    return eta * K_P * R1 * np.sin(phi) / R, np.zeros_like(R * phi)
+    j_ped_smooth = eta * K_P * R1 * np.sin(phi) / R, np.zeros_like(R * phi)
+    j_ped_flip= eta * K_P * R1 * np.sign(np.sin(phi))/ R, np.zeros_like(R * phi)
+    return j_ped_flip
 
 def birkeland_currents(R1, K_P, eta, N):
     """Wire currents (A, + = up) at R1 and R2, one per azimuth, from flux balance."""
