@@ -357,3 +357,5 @@ rot_matrix = np.array([[np.cos(phi_list), np.sin(phi_list), np.zeros_like(phi_li
 
 vec_cyl = np.stack([np.linalg.matmul(rot_matrix[:,:,i], vec_cart[:,i])
                     for i in range(vec_cart.shape[1])], axis=-1)
+
+# %% 

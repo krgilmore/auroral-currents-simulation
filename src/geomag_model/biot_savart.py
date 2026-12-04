@@ -181,7 +181,7 @@ def pedersen_system(R1, R2, h, L, K_P, eta, N, M, Mz):
             sheet_elements(oval, R1, R2, h, M, N),
             sheet_elements(cap, 0, R1, h + L, M, N, sign=-1),     # return path on top
             sheet_elements(oval, R1, R2, h + L, M, N, sign=-1),
-            birkeland_elements_upd(R1, h, h + L, I1, Mz),
+            birkeland_elements_upd(R1, h, h + L, -I1, Mz),
             birkeland_elements_upd(R2, h, h + L, I2, Mz)]
 
 def total_B(parts, obs):
