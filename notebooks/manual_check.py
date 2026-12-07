@@ -11,26 +11,27 @@ import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Wedge
 
 import geomag_model.geometry as geometry
+import geomag_model.biot_savart as bsav
 # import scripts.plotting as plotting
 
 ## DEFINITIONS FOR AURORAL OVAL GRID ##
 N_DAY = 1440
 N_DIST = 1000
 
-R_IN = 1.0e6 ## inner auroral radius in m
-R_OUT = 1.5e6 ## outer auroral radius in m
-H = 110.0e3  ## height over ground for auroral oval  -- in m
+R_IN = 1.0e3 ## inner auroral radius in km
+R_OUT = 1.5e3 ## outer auroral radius in km
+H = 110.0  ## height over ground for auroral oval  -- in km
 PHI_DAY  = np.linspace(0, 2 * np.pi, N_DAY, endpoint=False) ## distritisation of phi 
 R_JS = np.linspace(R_IN, R_OUT, N_DIST) ## distritisation of r
 
 R_GRID, PHI_GRID = np.meshgrid(R_JS, PHI_DAY)
-BSAV_FACT = sp.constants.mu_0 / 4 * np.pi
-J0 = 1.0e10
+BSAV_FACT_nT = 1.0e6*sp.constants.mu_0 / 4 * np.pi  ## prefactor and conversion into [nT*km/A]
+J0 = 1.0*1.0e9  ## convert into [A/km^2]
 
 ## DEFINITIONS FOR STATION POSITION ##
 PHI_ST = 0.0 ## phi position of station
-R_ST_FIX = 1.25e6 ## radius of station in m
-DR_ST = 15*0.25e5 ## shift of centre for station
+R_ST_FIX = 1.25e3 ## radius of station in km
+DR_ST = 0.25e3 ## shift of centre for station in km 
 DPHI_ST = np.pi ## direction of shift in cylindrical coords
 
 def r_station(r_st, phi_st, r_shift, phi_shift):
@@ -150,7 +151,7 @@ def plot_overview(mlt, obs_xyz, db, r_in, r_out, labels=("B_x", "B_y", "B_z")):
         days_posn = np.searchsorted(fr, day_lines)
         # x_fr = sp.fft.fftshift(sp.fft.fftfreq(600))#, 1)
         PSD = abs(X_f)**2
-        ax_psd.semilogy(PSD[:, 0]) #period_lines[:], PSD[days_posn[:], 0], "-xr")
+        ax_psd.semilogy(period_lines[:], PSD[days_posn[:], 0], "-xr") #PSD[:, 0]) #
         ax_psd.set_xlabel("Period (h)")
         ax_psd.set_ylabel("PSD (nT^2/Hz)")
 
@@ -202,13 +203,13 @@ J_HALL = j_phi(J0, PHI_GRID, "Hall")
 J_PEDERSEN = j_phi(J0, PHI_GRID, "Pedersen") 
 
 # B -- HALL CURRENTS CONTRIBUTION
-B_h = BSAV_FACT * np.sum(
+B_h = BSAV_FACT_nT * np.sum(
     (R_GRID /np.linalg.norm(R_DASH) **3)
      * np.linalg.cross(J_HALL, R_DASH, axis=0),
      axis=(1,2)
     )
 # B -- PEDERSEN CURRENTS CONTRIBUTION
-B_p = BSAV_FACT * np.sum(
+B_p = BSAV_FACT_nT * np.sum(
     (R_GRID /np.linalg.norm(R_DASH) **3)
      * np.linalg.cross(J_PEDERSEN, R_DASH, axis=0),
      axis=(1,2)
@@ -228,13 +229,13 @@ for i_phi, cur_phi_st in enumerate(PHI_DAY):
     J_PEDERSEN = j_phi(J0, PHI_GRID, "Pedersen") 
     
     # B -- HALL CURRENTS CONTRIBUTION
-    B_h_st[:, i_phi] = (BSAV_FACT * np.sum(
+    B_h_st[:, i_phi] = (BSAV_FACT_nT * np.sum(
         (R_GRID * J_HALL /np.linalg.norm(R_DASH) **3)
          * np.linalg.cross(J_HALL, R_DASH, axis=0),
          axis=(1,2)
         ))
     # B -- PEDERSEN CURRENTS CONTRIBUTION
-    B_p_st[:, i_phi] = BSAV_FACT * np.sum(
+    B_p_st[:, i_phi] = BSAV_FACT_nT * np.sum(
         (R_GRID * J_PEDERSEN /np.linalg.norm(R_DASH) **3)
          * np.linalg.cross(J_PEDERSEN, R_DASH, axis=0),
          axis=(1,2)
@@ -243,8 +244,11 @@ for i_phi, cur_phi_st in enumerate(PHI_DAY):
 # %% rotate db into nez frame
 all_st_r = r_station(R_ST_FIX, PHI_DAY, DR_ST, DPHI_ST)
 
-B_full = 1.0e9 * (B_h_st)# + B_p_st ) ## in nT
+B_full = (B_h_st)# + B_p_st ) ## in nT
 B_nez = geometry.cart2cyl(B_full, PHI_DAY, vec_dim=0)
+
+b_nez_h = geometry.cart2cyl(B_h_st, PHI_DAY, vec_dim=0)
+b_nez_p = geometry.cart2cyl(B_p_st, PHI_DAY, vec_dim=0)
 
 period_lines = np.array([6, 8, 12, 24])
 day_lines = 1/(period_lines * 60 ** 2)
@@ -271,5 +275,110 @@ ax[3].set_title('PSD')
 # %%
 obs = geometry.station_position(r_station=R_ST_FIX, phi_station=PHI_DAY,
                        r_shift=DR_ST, phi_shift=DPHI_ST, z_shift=0.0)
+
+# %% HALL
 plot_overview(PHI_DAY*(24 / 2 * np.pi), obs,
-              B_nez, R_IN, R_OUT, labels=("B_N", "B_E", "B_z"))
+              b_nez_h, R_IN, R_OUT, labels=("B_N-h", "B_E-h", "B_z-h"))
+
+# %% PEDERSEN
+plot_overview(PHI_DAY*(24 / 2 * np.pi), obs,
+              b_nez_p, R_IN, R_OUT, labels=("B_N-p", "B_E-p", "B_z-p"))
+
+# %% SIMPLEST CASE -- HALL CURRENT JUST ON A RING WIRE
+R_RING = 5.0
+H_RING = 10.0
+R_STATIONS = {"in":2.5, "aur":5.0, "out":7.5}
+base_r = np.array([np.cos(PHI_DAY),
+                np.sin(PHI_DAY),
+                np.zeros_like(PHI_DAY)])
+
+base_phi = np.array([
+                -np.sin(PHI_DAY),
+                np.cos(PHI_DAY),
+                np.zeros_like(PHI_DAY)])
+
+base_z = np.array([np.zeros_like(PHI_DAY),
+                  np.zeros_like(PHI_DAY),
+                  np.ones_like(PHI_DAY)])
+
+ISIGN = np.sign(np.sin(PHI_DAY))
+I_VECT = (base_r+base_z) * np.array([R_RING, R_RING, H_RING])
+IDL = (base_phi* ISIGN)
+B_RING = {}
+
+## %%
+for name_ring, c_ring in R_STATIONS.items():
+    b_empt = np.empty_like(PHI_DAY)
+    c_station = np.array([c_ring, c_ring, 0.0]) * base_r
+    for i_phi, c_phi in enumerate(PHI_DAY):
+        cur_r = (c_station[i_phi, :]- I_VECT)
+        b_empt[i_phi] = np.sum(bsav.biot_savart(IDL, cur_r, vec_dim=1), axis=0)
+    B_RING[name_ring] = b_empt
+
+# %% MODIFICATION OF CELL ABOVE BY CLAUDE
+import numpy as np
+import scipy.constants as const
+
+BS_FACTOR = const.mu_0 / (4 * np.pi)
+
+
+def biot_savart(current_element, r):
+    """
+    Field contribution dB = (mu0/4pi) * (I dl x r) / |r|^3.
+
+    Parameters
+    ----------
+    current_element : ndarray, shape (..., 3)
+        I*dl vectors.
+    r : ndarray, shape (..., 3)
+        Vectors from each source element to the field point.
+        Must broadcast against `current_element`.
+
+    Returns
+    -------
+    ndarray, shape (..., 3)
+        Field contribution of each element.
+    """
+    dist = np.linalg.norm(r, axis=-1, keepdims=True)
+    return BS_FACTOR * np.cross(current_element, r, axis=-1) / dist**3
+
+
+# ---- Geometry ---------------------------------------------------------
+R_RING = 5.0
+H_RING = 10.0
+STATION_RADII = {"inside": 2.5, "auroral": 5.0, "outside": 7.5}
+
+phi = PHI_DAY                      # (N,) station/ring-element angles
+dphi = 2 * np.pi / len(phi)
+cos_phi, sin_phi = np.cos(phi), np.sin(phi)
+zeros = np.zeros_like(phi)
+
+# Ring elements (all shape (N, 3))
+ring_pos = np.stack([R_RING * cos_phi, R_RING * sin_phi, np.full_like(phi, H_RING)], axis=-1)
+tangent = np.stack([-sin_phi, cos_phi, zeros], axis=-1)
+current_elements = np.sign(sin_phi)[:, None] * tangent * R_RING * dphi   # I = 1
+
+
+# ---- Field at each station track -----------------------------------------
+def field_along_track(radius):
+    """B at a station moving on a circle of `radius`; returns (N, 3)."""
+    station = np.stack([radius * cos_phi, radius * sin_phi, zeros], axis=-1)   # (N, 3)
+    r = station[:, None, :] - ring_pos[None, :, :]                             # (N_station, N_ring, 3)
+    return biot_savart(current_elements[None, :, :], r).sum(axis=1)            # sum over ring
+
+
+B_STATIONS = {name: field_along_track(rad) for name, rad in STATION_RADII.items()}
+# e.g. vertical component: B_STATIONS["auroral"][:, 2]
+
+# %%
+period_lines = np.array([6, 8, 12, 24])
+day_lines = 1/(period_lines * 60 ** 2)
+
+delB_extarr = np.tile(B_STATIONS["inside"], (365, 1)) # artificaially extend by 365 days
+X_f = sp.fft.fftshift(sp.fft.fft(delB_extarr-np.mean(delB_extarr), axis=0))
+fr = sp.fft.fftshift(sp.fft.fftfreq(len(delB_extarr), 60))  # frequency values
+days_posn = np.searchsorted(fr, day_lines)
+PSD = abs(X_f)**2
+
+# %%
+plt.semilogy(period_lines, PSD[days_posn], '.-')

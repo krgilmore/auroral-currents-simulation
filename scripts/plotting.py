@@ -95,7 +95,7 @@ def plot_overview(mlt, obs_xyz, db, r_in, r_out, labels=("B_x", "B_y", "B_z")):
         days_posn = np.searchsorted(fr, day_lines)
         # x_fr = sp.fft.fftshift(sp.fft.fftfreq(600))#, 1)
         PSD = abs(X_f)**2
-        ax_psd.semilogy(PSD[:, 0]) #period_lines[:], PSD[days_posn[:], 0], "-xr")
+        ax_psd.semilogy(period_lines[:], PSD[days_posn[:], 0], "-xr")  #PSD[:, 0]) #
         ax_psd.set_xlabel("Period (h)")
         ax_psd.set_ylabel("PSD (nT^2/Hz)")
 
