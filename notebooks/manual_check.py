@@ -8,28 +8,30 @@ Created on Fri Dec  4 13:15:14 2026
 import numpy as np
 import scipy as sp
 import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, Wedge
 
 import geomag_model.geometry as geometry
+# import scripts.plotting as plotting
 
 ## DEFINITIONS FOR AURORAL OVAL GRID ##
 N_DAY = 1440
 N_DIST = 1000
 
-R_IN = 10.0 ## inner auroral radius
-R_OUT = 20.0 ## outer auroral radius
-H = 100.0  ## height over ground for auroral oval
+R_IN = 1.0e6 ## inner auroral radius in m
+R_OUT = 1.5e6 ## outer auroral radius in m
+H = 110.0e3  ## height over ground for auroral oval  -- in m
 PHI_DAY  = np.linspace(0, 2 * np.pi, N_DAY, endpoint=False) ## distritisation of phi 
 R_JS = np.linspace(R_IN, R_OUT, N_DIST) ## distritisation of r
 
 R_GRID, PHI_GRID = np.meshgrid(R_JS, PHI_DAY)
 BSAV_FACT = sp.constants.mu_0 / 4 * np.pi
-J0 = 1.0
+J0 = 1.0e10
 
 ## DEFINITIONS FOR STATION POSITION ##
-PHI_ST = 0.0 ## phi positio of station
-R_ST_FIX = 15.0 ## radius of station
-DR_ST = 2.5 ## shift of centre for station
-DPHI_ST = 0.0 ## direction of shift in cylindrical coords
+PHI_ST = 0.0 ## phi position of station
+R_ST_FIX = 1.25e6 ## radius of station in m
+DR_ST = 15*0.25e5 ## shift of centre for station
+DPHI_ST = np.pi ## direction of shift in cylindrical coords
 
 def r_station(r_st, phi_st, r_shift, phi_shift):
     """
@@ -90,6 +92,107 @@ def r_dist_st2cur(r_st, phi_st, z_st, r_cur, phi_cur, z_cur):
     x, y, z = np.broadcast_arrays(x, y, z)   # make the shapes match
     return np.stack([x, y, z], axis=0)
 
+# plotting fct
+def plot_overview(mlt, obs_xyz, db, r_in, r_out, labels=("B_x", "B_y", "B_z")):
+    """Left: top-down view of the ring current and the observer path.
+    Right: three stacked dB components (nT) against MLT, sharing the x-axis.
+
+    mlt     : (N,) magnetic local time of the observer, in hours
+    obs_xyz : (3, N) observer positions (m or normalised units)
+    dB      : (3, N) perturbation in tesla; converted to nT here
+    """
+    fig = plt.figure(figsize=(12, 6), constrained_layout=True)
+    gs = fig.add_gridspec(4, 2, width_ratios=[1.3, 1]) ## rows, columns
+
+    # left: one big axis spanning all three rows
+    ax_map = fig.add_subplot(gs[:, 0])
+
+    # right: three axes sharing x with the first one
+    ax_b = [fig.add_subplot(gs[0, 1])]
+    ax_b += [fig.add_subplot(gs[i, 1], sharex=ax_b[0]) for i in (1, 2)]
+    
+    # last plot is PSD 
+    ax_psd = fig.add_subplot(gs[3, 1])
+
+    # --- left panel ---
+    ring = Wedge((0, 0), r_out, 0, 360, width=r_out - r_in, alpha=0.3, color="palegreen",
+                 label="ring current")
+    ax_map.add_patch(ring)
+    sc = ax_map.scatter(obs_xyz[0], obs_xyz[1], c=mlt, cmap="twilight_shifted", s=12,
+                        label="observer path")
+    ax_map.plot(0, 0, "k+", ms=10)                      # origin / pole
+    ax_map.set_aspect("equal")
+    ax_map.set_xlabel("x")
+    ax_map.set_ylabel("y")
+    ax_map.legend(loc="upper right")
+    fig.colorbar(sc, ax=ax_map, label="MLT (h)", shrink=0.8)
+
+    # --- right panels ---
+    ## DAILY VARIATION ##
+    for ax, series, label in zip(ax_b, db, labels):
+        ax.plot(mlt, series)                       # T -> nT (before inputting)
+        ax.set_ylabel(f"Δ{label} (nT)")
+        ax.axhline(0, color="k", lw=0.5)
+        ax.grid(alpha=0.3)
+    for ax in ax_b[:-1]:
+        ax.tick_params(labelbottom=False)                # hide x labels except bottom
+    # ax_b[]
+    ax_b[2].set_xlabel("MLT (h)")
+
+    # POWER SPECTRAL DENSITY ##
+    tRes = (86400) / len(mlt) # calculates the resolution, assumption is that 1 day of data is passed.
+    day_lines = 1/(np.array([6, 8, 12, 24])*60**2)  # definition of daily harmonics in Hz
+    period_lines = np.array([6, 8, 12, 24]) # to use for label of daily harmonics -- periodicities instead of frequencies
+    for cur_db, cur_label in zip(db, labels):
+        delB_extarr = np.tile(cur_db, (365, 1))
+        X_f = sp.fft.fftshift(sp.fft.fft(delB_extarr-np.mean(delB_extarr), axis=0))
+        fr = sp.fft.fftshift(sp.fft.fftfreq(len(delB_extarr), tRes))  # frequency values
+        days_posn = np.searchsorted(fr, day_lines)
+        # x_fr = sp.fft.fftshift(sp.fft.fftfreq(600))#, 1)
+        PSD = abs(X_f)**2
+        ax_psd.semilogy(PSD[:, 0]) #period_lines[:], PSD[days_posn[:], 0], "-xr")
+        ax_psd.set_xlabel("Period (h)")
+        ax_psd.set_ylabel("PSD (nT^2/Hz)")
+
+    return fig, ax_map, ax_b
+# %%
+# def mlt_crossing(r_st, r_in, r_out, mlt):
+#     in_cross = np.where(r_st == r_in)
+#     out_cross = np.where(r_st == r_out)
+#     return {"in": mlt[in_cross], "out": mlt[out_cross]}
+
+def _crossings(r_st, r_edge, mlt, interpolate=True):
+    """MLT value(s) where r_st crosses r_edge (there can be several)."""
+    r_st, mlt = np.asarray(r_st, float), np.asarray(mlt, float)
+    d = r_st - r_edge
+
+    # sign change between sample i and i+1
+    i = np.where(d[:-1] * d[1:] < 0)[0]
+    if interpolate:
+        frac = d[i] / (d[i] - d[i + 1])                  # linear interpolation
+        found = mlt[i] + frac * (mlt[i + 1] - mlt[i])
+    else:
+        nearest = np.where(np.abs(d[i]) <= np.abs(d[i + 1]), i, i + 1)
+        found = mlt[nearest]                             # closest sample
+
+    # samples that sit on the boundary (within tolerance)
+    exact = mlt[np.isclose(d, 0.0)]
+    return np.unique(np.concatenate([found, exact]))
+
+
+def mlt_crossing(r_st, r_in, r_out, mlt, interpolate=True):
+    return {
+        "in": _crossings(r_st, r_in, mlt, interpolate),
+        "out": _crossings(r_st, r_out, mlt, interpolate),
+    }
+
+r_in_t = 10.0
+r_out_t = 20.0
+r_st_t = 5+15*np.sin(np.linspace(0, np.pi, 25))
+mlt_t = np.linspace(0.0, 24.0, 25)
+
+res_t = mlt_crossing(r_st_t, r_in_t, r_out_t, mlt_t)
+
 # %% CALCULATING THE B CONTRIBUTIONS FROM HALL & PEDERSEN -- FOR 1 FIXED ST_POS
 CURRENT_R_ST = r_station(R_ST_FIX, PHI_ST, DR_ST, DPHI_ST)
 R_DASH = r_dist_st2cur(CURRENT_R_ST, PHI_ST, 0.0,
@@ -137,13 +240,36 @@ for i_phi, cur_phi_st in enumerate(PHI_DAY):
          axis=(1,2)
         )
 
-# %%
-B_full = B_h_st + B_p_st
+# %% rotate db into nez frame
+all_st_r = r_station(R_ST_FIX, PHI_DAY, DR_ST, DPHI_ST)
+
+B_full = 1.0e9 * (B_h_st)# + B_p_st ) ## in nT
 B_nez = geometry.cart2cyl(B_full, PHI_DAY, vec_dim=0)
-fig, ax = plt.subplots(nrows = 3)
+
+period_lines = np.array([6, 8, 12, 24])
+day_lines = 1/(period_lines * 60 ** 2)
+
+delB_extarr = np.tile(B_nez, (1, 365)) # artificaially extend by 365 days
+X_f = sp.fft.fftshift(sp.fft.fft(delB_extarr-np.mean(delB_extarr), axis=0))
+fr = sp.fft.fftshift(sp.fft.fftfreq(len(delB_extarr), 60))  # frequency values
+days_posn = np.searchsorted(fr, day_lines)
+PSD = abs(X_f)**2
+
+# %%
+fig, ax = plt.subplots(nrows = 4)
 ax[0].plot(PHI_DAY, B_nez[0, :], '.-r')
 ax[0].set_title('N-comp')
 ax[1].plot(PHI_DAY, B_nez[1, :], '.-g')
 ax[1].set_title('E-comp')
 ax[2].plot(PHI_DAY, B_nez[-1, :], '.b')
 ax[2].set_title('Z-comp')
+ax[3].semilogy(period_lines, PSD[0, days_posn], '.r')
+ax[3].semilogy(period_lines, PSD[1, days_posn], '.g')
+ax[3].semilogy(period_lines, PSD[2, days_posn], '.b')
+ax[3].set_title('PSD')
+
+# %%
+obs = geometry.station_position(r_station=R_ST_FIX, phi_station=PHI_DAY,
+                       r_shift=DR_ST, phi_shift=DPHI_ST, z_shift=0.0)
+plot_overview(PHI_DAY*(24 / 2 * np.pi), obs,
+              B_nez, R_IN, R_OUT, labels=("B_N", "B_E", "B_z"))
