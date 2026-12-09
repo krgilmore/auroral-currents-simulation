@@ -38,7 +38,7 @@ K_H, K_P, eta = 1.0, 1.0, 0.7   # sheet current scales (A/m) and Pedersen split:
 
 
 # FUNCTIONS # -- NOTE: MOST OF THIS CODE IS WRITEN WITH/ BY CLAUDE
-def plot_overview(mlt, obs_xyz, db, r_in, r_out, labels=("B_x", "B_y", "B_z")):
+def plot_overview(mlt, obs_xyz, db, r_in, r_out, labels=("B_x", "B_y", "B_z"), comp_colours={"B_x":'navy', "B_y":'blue', "B_z":'dodgerblue'}):
     """Left: top-down view of the ring current and the observer path.
     Right: three stacked dB components (nT) against MLT, sharing the x-axis.
 
@@ -75,7 +75,7 @@ def plot_overview(mlt, obs_xyz, db, r_in, r_out, labels=("B_x", "B_y", "B_z")):
     # --- right panels ---
     ## DAILY VARIATION ##
     for ax, series, label in zip(ax_b, db, labels):
-        ax.plot(mlt, series)                       # T -> nT (before inputting)
+        ax.plot(mlt, series, color=comp_colours[label])                       # T -> nT (before inputting)
         ax.set_ylabel(f"Δ{label} (nT)")
         ax.axhline(0, color="k", lw=0.5)
         ax.grid(alpha=0.3)
@@ -85,17 +85,26 @@ def plot_overview(mlt, obs_xyz, db, r_in, r_out, labels=("B_x", "B_y", "B_z")):
     ax_b[2].set_xlabel("MLT (h)")
 
     # POWER SPECTRAL DENSITY ##
-    tRes = (86400) / len(mlt) # calculates the resolution, assumption is that 1 day of data is passed.
-    day_lines = 1/(np.array([6, 8, 12, 24])*60**2)  # definition of daily harmonics in Hz
-    period_lines = np.array([6, 8, 12, 24]) # to use for label of daily harmonics -- periodicities instead of frequencies
+    # tRes = (86400) / len(mlt) # calculates the resolution, assumption is that 1 day of data is passed.
+    # day_lines = 1/(np.array([6, 8, 12, 24])*60**2)  # definition of daily harmonics in Hz
+    # period_lines = np.array([6, 8, 12, 24]) # to use for label of daily harmonics -- periodicities instead of frequencies
     for cur_db, cur_label in zip(db, labels):
-        delB_extarr = np.tile(cur_db, (365, 1))
-        X_f = sp.fft.fftshift(sp.fft.fft(delB_extarr-np.mean(delB_extarr), axis=0))
-        fr = sp.fft.fftshift(sp.fft.fftfreq(len(delB_extarr), tRes))  # frequency values
-        days_posn = np.searchsorted(fr, day_lines)
+        # delB_extarr = np.tile(cur_db, (365, 1))
+        # X_f = sp.fft.fftshift(sp.fft.fft(delB_extarr-np.mean(delB_extarr), axis=0))
+        # fr = sp.fft.fftshift(sp.fft.fftfreq(len(delB_extarr), tRes))  # frequency values
+        # days_posn = np.searchsorted(fr, day_lines)
         # x_fr = sp.fft.fftshift(sp.fft.fftfreq(600))#, 1)
-        PSD = abs(X_f)**2
-        ax_psd.semilogy(period_lines[:], PSD[days_posn[:], 0], "-xr")  #PSD[:, 0]) #
+        
+        # PSD = abs(X_f)**2
+        # ax_psd.semilogy(period_lines[:], PSD[days_posn[:], 0], 
+        #                 color=comp_colours[cur_label], marker='x')  #PSD[:, 0]) #
+        
+        period_lines = np.array([24, 12, 8, 6])        # hours
+        k = 24 // period_lines                         # cycles/day -> bins 1, 2, 3, 4
+        for cur_db, cur_label in zip(db, labels):
+            X = np.fft.rfft(cur_db - cur_db.mean(), )
+            PSD = np.abs(X[k])**2
+            ax_psd.semilogy(period_lines, PSD, color=comp_colours[cur_label], marker='x')
         ax_psd.set_xlabel("Period (h)")
         ax_psd.set_ylabel("PSD (nT^2/Hz)")
 
@@ -170,7 +179,28 @@ def delta_B_along_path(obs_xyz, parts):
     for k in range(obs_xyz.shape[1]):
         r = obs_xyz[:, k : k + 1] - src                    # source -> station
         B[:, k] = bsav.biot_savart(Idl, r).sum(axis=1)
+    # B = biot_savart_path(obs, Idl, src).sum(axis=1) 
     return B
+
+# import numba as nb
+
+# @nb.njit(parallel=True, fastmath=True, cache=True)
+# def biot_savart_path(obs, Idl, src):
+#     """obs (3,K), Idl (3,S), src (3,S) -> B (3,K) in tesla."""
+#     K, S = obs.shape[1], src.shape[1]
+#     B = np.zeros((3, K))
+#     for k in nb.prange(K):
+#         bx = by = bz = 0.0
+#         for s in range(S):
+#             rx = obs[0, k] - src[0, s]
+#             ry = obs[1, k] - src[1, s]
+#             rz = obs[2, k] - src[2, s]
+#             inv_r3 = (rx*rx + ry*ry + rz*rz) ** -1.5
+#             bx += (Idl[1, s]*rz - Idl[2, s]*ry) * inv_r3
+#             by += (Idl[2, s]*rx - Idl[0, s]*rz) * inv_r3
+#             bz += (Idl[0, s]*ry - Idl[1, s]*rx) * inv_r3
+#         B[0, k], B[1, k], B[2, k] = bx, by, bz
+#     return 1e-7 * B          # mu0 / 4pi
 
 ############### RUNABLE CODE ###########################
 # %% Set up
@@ -219,47 +249,56 @@ ax.axhline(0, color="k", lw=0.5)
 ax.set_xlabel("MLT (h)"); ax.set_ylabel("wire current (A, + = up)"); ax.legend()
 
 # %% Visualisation of the generated delta B
-for curR_st in R_ST[2:5]:
-    pos_st_test = geometry.station_position(curR_st, phi_15min, DELR, PHI_SHIFT, 0.0)
-    ## CALCULATINON OF MAGNETIC FIELD PERTUBATION ##
-    db_approx = np.empty_like(pos_st_test)
-    for c_pos in range(N):
-        full_syst = (bsav.hall_system(R_IN, R_OUT, H, K_H, N, N_LRES) +
-                     bsav.pedersen_system(R_IN, R_OUT, H, L, K_P, eta, N, N_LRES, N_LRES))
-        # full_syst.extend(bsav.pedersen_system(R_IN, R_OUT, H, L, CURI, ETA, N, N_LRES, N_LRES))
-        db_approx[:, c_pos] = bsav.total_B(full_syst, #bsav.hall_system(R_IN, R_OUT, H, CURI, N, N_LRES),#,
-                                   # bsav.pedersen_system(R_IN, R_OUT, H, L, CURI, ETA, N, N_LRES, N_LRES)],
-                                  pos_st_test[:,0])
+# full_syst = (bsav.hall_system(R_IN, R_OUT, H, K_H, N, N_LRES) +
+#              bsav.pedersen_system(R_IN, R_OUT, H, L, K_P, eta, N, N_LRES, N_LRES))
 
-    ## PLOT OF RESULTING MAGNETIC PERTUBATION + AURORAL OVAL + STATION PATH ##
+# for curR_st in R_ST[2:5]:
+#     pos_st_test = geometry.station_position(curR_st, phi_15min, DELR, PHI_SHIFT, 0.0)
+#     db_approx = delta_B_along_path(pos_st_test, full_syst)
+#     ...
+# for curR_st in R_ST[2:5]:
+#     pos_st_test = geometry.station_position(curR_st, phi_15min, DELR, PHI_SHIFT, 0.0)
+#     ## CALCULATINON OF MAGNETIC FIELD PERTUBATION ##
+#     db_approx = np.empty_like(pos_st_test)
+#     for c_pos in range(N):
+#         full_syst = (bsav.hall_system(R_IN, R_OUT, H, K_H, N, N_LRES) +
+#                      bsav.pedersen_system(R_IN, R_OUT, H, L, K_P, eta, N, N_LRES, N_LRES))
+#         # full_syst.extend(bsav.pedersen_system(R_IN, R_OUT, H, L, CURI, ETA, N, N_LRES, N_LRES))
+#         db_approx[:, c_pos] = bsav.total_B(full_syst, #bsav.hall_system(R_IN, R_OUT, H, CURI, N, N_LRES),#,
+#                                    # bsav.pedersen_system(R_IN, R_OUT, H, L, CURI, ETA, N, N_LRES, N_LRES)],
+#                                   pos_st_test[:,0])
 
-    fig, ax_map, ax_b = plot_overview((24 / (2 * np.pi))*phi_15min,
-                                      pos_st_test, db_approx, r_in = R_IN, r_out = R_OUT)
-    aur_label = geometry.perc_aurora(np.linalg.norm(pos_st_test, axis=0),
-                                     R_IN, R_OUT)
-    ax_map.set_title(f"{aur_label}, R_shift:{curR_st}")
-    plt.show()
+#     ## PLOT OF RESULTING MAGNETIC PERTUBATION + AURORAL OVAL + STATION PATH ##
+
+#     fig, ax_map, ax_b = plot_overview((24 / (2 * np.pi))*phi_15min,
+#                                       pos_st_test, db_approx, r_in = R_IN, r_out = R_OUT)
+#     aur_label = geometry.perc_aurora(np.linalg.norm(pos_st_test, axis=0),
+#                                      R_IN, R_OUT)
+#     ax_map.set_title(f"{aur_label}, R_shift:{curR_st}")
+#     plt.show()
     
 # %% delta b in nez coordinates -- using parameters from Claude
 # --- geometry (SI units) ---
-h = 110e3                  # ionospheric current sheet height above the ground (m)
-L = 1.0e6                  # top of the Birkeland wires: a modelling choice, check its effect
-R1, R2 = 1.0e6, 1.5e6      # polar cap edge and oval outer edge (m)
+h = 110                  # ionospheric current sheet height above the ground (m)
+L = 1.0e3                  # top of the Birkeland wires: a modelling choice, check its effect
+R1, R2 = 1.0e3, 1.5e3      # polar cap edge and oval outer edge (m)
 K_H, K_P, eta = 1.0, 2.0, 0.7   # sheet current scales (A/m) and Pedersen split: placeholders
 
-r_shift_st = 1.0e5
+r_shift_st = 1.0e2
 phi_shift_st = np.pi
-# --- station path: 24 h of MLT, one point every 15 min, ground at z = 0 ---
-phi_st = phi_15min
 
 # --- current system ---
-N, M, Mz = 360, 100, 100   # see the resolution note below
+N, M, Mz = 1440, 100, 100   # see the resolution note below
 parts = bsav.hall_system(R1, R2, h, K_H, N, M) + bsav.pedersen_system(
     R1, R2, h, L, K_P, eta, N, M, Mz
 )
 
+# --- station path: 24 h of MLT, one point every 15 min, ground at z = 0 ---
+phi_st = np.linspace(0, 2 * np.pi, N, endpoint=False) #phi_15min
+
 R_ST_REAL = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
 labels_nez = ("$B_N$", "$B_E$", "$B_Z$")
+colours_nez = {"$B_N$":'navy', "$B_E$":'blue', "$B_Z$":'dodgerblue'}
 ## %%
 for curR_st in R_ST_REAL:
     
@@ -271,10 +310,14 @@ for curR_st in R_ST_REAL:
     # --- rotate into the station's local frame ---
     B_cyl = geometry.cart2cyl(B_cart, phi0=phi_st, vec_dim=0)   # (B_r, B_phi, B_z)
     dB_north, dB_east, dB_down = -B_cyl[0], B_cyl[1], -B_cyl[2]
-    dB_nT = 1e9 * np.array([dB_north, dB_east, dB_down])
+    dB_nT = 1e6 * np.array([dB_north, dB_east, dB_down])
     
-    fig, ax_map, ax_b = plot_overview((24 / (2 * np.pi))*phi_15min,
-                                      obs, dB_nT, r_in = R1, r_out = R2, labels = labels_nez)
+    fig, ax_map, ax_b = plot_overview((24 / (2 * np.pi))*phi_st,
+                                      obs, dB_nT, r_in = R1, r_out = R2, labels = labels_nez,
+                                      comp_colours = colours_nez)
     aur_label = geometry.perc_aurora(np.linalg.norm(obs, axis=0),
                                      R1, R2)
     ax_map.set_title(f"{aur_label}, R_shift:{curR_st}")
+    fig.savefig(f"figures/model_Rst={curR_st}.pdf", transparent=True)
+    plt.close(fig)
+    

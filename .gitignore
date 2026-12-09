@@ -1,2 +1,4 @@
 src/geomag_model/__pycache__/*.pyc
 tests/__pycache__/*.pyc
+notebooks/figures/*
+scripts/figures/*
